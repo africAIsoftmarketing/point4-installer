@@ -1,0 +1,21 @@
+[Unit]
+Description=Point4 Installer Service
+Documentation=https://www.point4.ca
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=p4i
+Group=p4i
+ExecStart=/usr/bin/p4i-service --home /var/lib/p4i
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/p4i /var/cache/p4i
+# L'élévation ne se fait pas dans ce processus : sudo p4i-priv uniquement.
+
+[Install]
+WantedBy=multi-user.target

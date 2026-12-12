@@ -1,0 +1,6 @@
+# Point4 Installer — élévation minimale.
+# L'utilisateur p4i ne peut lancer en root que ce binaire, sans mot de passe,
+# sans shell, sans joker. Ne pas remplacer le chemin par ALL.
+# Aucun mot de passe n'est écrit ici.
+p4i ALL=(root) NOPASSWD: /usr/bin/p4i-priv
+Defaults!/usr/bin/p4i-priv !use_pty

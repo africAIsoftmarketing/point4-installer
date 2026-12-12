@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  LaunchDaemon modèle. Non chargé, non notarié.
+  Le compte Apple Developer est réservé au propriétaire (DEC-013).
+  Ne pas déclarer ce plist comme notarisé.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>ca.point4.p4i-service</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/local/bin/p4i-service</string>
+    <string>--home</string>
+    <string>/var/lib/p4i</string>
+  </array>
+  <key>UserName</key>
+  <string>_p4i</string>
+  <key>GroupName</key>
+  <string>_p4i</string>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <false/>
+</dict>
+</plist>
