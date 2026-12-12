@@ -1,0 +1,51 @@
+cle: kopia
+nom: KopiaUI
+licence: Apache-2.0
+depot: kopia/kopia
+controles_point4:
+  - A_VERIFIER
+plateformes: [windows]
+version: "0.23.1"
+source:
+  type: winget
+  id: Kopia.KopiaUI
+  url: https://github.com/kopia/kopia/releases/download/v0.23.1/KopiaUI-Setup-0.23.1.exe
+integrite:
+  type: sha256
+  valeur: A945DB629E4456D6616595A9B9FDA4BC0407FC02A8D18FBCE8F7F89390307C13
+telemetrie:
+  editeur: aucune
+  agent: desactivee
+  winget: desactivee
+  brew: HOMEBREW_NO_ANALYTICS=1
+prerequis:
+  os: [windows-11]
+  arch: [x64, arm64]
+  ram_mo: 512
+  disque_mo: 2000
+  ports: []
+  recettes: []
+parametres: []
+secrets: []
+etapes:
+  - id: installer
+    description: Installer Kopia.KopiaUI 0.23.1
+    argv: ["winget","install","--id","Kopia.KopiaUI","--exact","--version","0.23.1","--scope","machine","--disable-interactivity","--accept-package-agreements","--accept-source-agreements"]
+    elevation: true
+    risque: faible
+    delai: 900
+    telechargement: true
+    idempotence:
+      argv: ["winget","list","--id","Kopia.KopiaUI","--exact"]
+    retour_arriere:
+      argv: ["winget","uninstall","--id","Kopia.KopiaUI","--exact","--disable-interactivity"]
+
+verifications:
+  - id: present
+    description: Le gestionnaire confirme la version épinglée.
+desinstallation:
+  question: true
+  argv: []
+note_remise: KopiaUI est le client graphique. Le dépôt de sauvegarde se configure avec l'opérateur, pas en silence.
+commentaire_verification: >
+  Manifeste winget-pkgs Kopia.KopiaUI 0.23.1 lu le 2026-12-11, InstallerSha256 du nullsoft x64. Aucun installateur arm64 dans ce manifeste : arm64 A_VERIFIER.

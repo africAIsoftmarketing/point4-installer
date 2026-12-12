@@ -1,0 +1,51 @@
+cle: buzz
+nom: Buzz
+licence: MIT
+depot: chidiwilliams/buzz
+controles_point4:
+  - A_VERIFIER
+plateformes: [windows]
+version: "1.4.5"
+source:
+  type: github-release
+  url: https://github.com/chidiwilliams/buzz/releases/download/v1.4.5/Buzz-1.4.5-windows.exe
+  winget: A_VERIFIER
+integrite:
+  type: sha256
+  valeur: 523f5b04e80bc45d44559fc689d8678a181e8837791aaca5722c3ec3dd1db2e1
+telemetrie:
+  editeur: aucune
+  agent: desactivee
+  winget: desactivee
+  brew: HOMEBREW_NO_ANALYTICS=1
+prerequis:
+  os: [windows-11]
+  arch: [x64, arm64]
+  ram_mo: 512
+  disque_mo: 2000
+  ports: []
+  recettes: []
+parametres: []
+secrets: []
+etapes:
+  - id: installer
+    description: Installer l'EXE officiel après vérification SHA-256 (repli, pas winget)
+    argv: ["powershell","-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass","-File","C:\\ProgramData\\p4i\\install-buzz.ps1"]
+    elevation: true
+    risque: moyen
+    delai: 900
+    telechargement: true
+    idempotence:
+      argv: ["powershell","-NoProfile","-NonInteractive","-Command","Test-Path 'C:\\Program Files\\Buzz\\Buzz.exe'"]
+    retour_arriere:
+      argv: []
+
+verifications:
+  - id: present
+    description: Le gestionnaire confirme la version épinglée.
+desinstallation:
+  question: true
+  argv: []
+note_remise: Buzz transcrit en local. Le modèle de langue n'est pas téléchargé par la recette.
+commentaire_verification: >
+  SHA-256 calculé le 2026-12-11 sur l'actif GitHub Buzz-1.4.5-windows.exe (4 392 262 octets). Aucun identifiant winget trouvé : repli EXE. Authenticode A_VERIFIER sur l'exécuteur Windows.

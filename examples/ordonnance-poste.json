@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "client": {
+    "nom": "Santé Plus Sahel",
+    "pile": "A",
+    "hebergement": "poste",
+    "postes": "win",
+    "comptes": "s"
+  },
+  "lots": [
+    {
+      "lot": 1,
+      "services": [
+        {
+          "id": 4,
+          "nom": "Poste",
+          "roles": [
+            {"role": "Client mots de passe", "outil": "bitwarden-client"},
+            {"role": "Sauvegardes", "outil": "kopia"},
+            {"role": "Modèle local", "outil": "ollama"},
+            {"role": "Espace documentaire", "outil": "anythingllm"},
+            {"role": "Transcription", "outil": "buzz"}
+          ]
+        }
+      ]
+    }
+  ],
+  "cibles": [
+    {"nom": "poste-compta", "type": "windows"}
+  ]
+}

@@ -1,0 +1,58 @@
+cle: system-check
+nom: Constat Windows
+licence: A_VERIFIER
+depot: point4/point4-installer
+controles_point4:
+  - A_VERIFIER
+plateformes: [windows]
+version: "1"
+source:
+  type: local
+integrite:
+  type: aucune-installation
+  valeur: constat-seulement
+telemetrie:
+  editeur: aucune
+  agent: desactivee
+prerequis:
+  os: [windows-11, windows-10-22h2]
+  arch: [x64, arm64]
+  ram_mo: 0
+  disque_mo: 0
+  ports: []
+  recettes: []
+parametres: []
+secrets: []
+etapes:
+  - id: bitlocker
+    description: Constater BitLocker sans afficher le mot de passe de récupération
+    argv: ["powershell","-NoProfile","-NonInteractive","-Command","Get-BitLockerVolume | Select-Object MountPoint,ProtectionStatus"]
+    elevation: true
+    risque: faible
+    delai: 60
+    retour_arriere:
+      argv: []
+  - id: defender
+    description: Constater Defender
+    argv: ["powershell","-NoProfile","-NonInteractive","-Command","Get-MpComputerStatus | Select-Object AntivirusEnabled,RealTimeProtectionEnabled"]
+    elevation: false
+    risque: faible
+    delai: 60
+    retour_arriere:
+      argv: []
+  - id: parefeu
+    description: Constater le pare-feu
+    argv: ["powershell","-NoProfile","-NonInteractive","-Command","Get-NetFirewallProfile | Select-Object Name,Enabled"]
+    elevation: false
+    risque: faible
+    delai: 30
+    retour_arriere:
+      argv: []
+verifications:
+  - id: constat
+    description: Aucune correction automatique.
+desinstallation:
+  question: false
+  argv: []
+note_remise: Constat seulement. Les clés de récupération BitLocker ne sont pas copiées dans le rapport.
+commentaire_verification: Commandes de lecture. L'emplacement des protecteurs est un constat, pas l'extraction du secret (DEC-014).

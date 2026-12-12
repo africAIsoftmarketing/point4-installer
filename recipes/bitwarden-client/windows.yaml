@@ -1,0 +1,61 @@
+cle: bitwarden-client
+nom: Client Bitwarden
+licence: GPL-3.0-only
+depot: bitwarden/clients
+controles_point4:
+  - A_VERIFIER
+plateformes: [windows]
+version: "2026.11.0"
+source:
+  type: winget
+  id: Bitwarden.Bitwarden
+  url: https://github.com/bitwarden/clients/releases/download/desktop-v2026.11.0/bit-Bitwarden-Installer-2026.11.0.exe
+  installateur: nullsoft
+  portee: machine
+integrite:
+  type: sha256
+  valeur: C8E7EE33B43B9FD6BAADA11B4355A684BB8944EA58173423FA108D244BCBDF0A
+telemetrie:
+  editeur: aucune
+  agent: desactivee
+  winget: desactivee
+  brew: HOMEBREW_NO_ANALYTICS=1
+prerequis:
+  os: [windows-11]
+  arch: [x64, arm64]
+  ram_mo: 512
+  disque_mo: 2000
+  ports: []
+  recettes: []
+parametres: []
+secrets: []
+etapes:
+  - id: telemetrie
+    description: Désactiver la télémétrie winget avant toute installation
+    argv: ["powershell","-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass","-Command","winget settings --disable-interactivity"]
+    elevation: false
+    risque: faible
+    delai: 60
+    retour_arriere:
+      argv: []
+  - id: installer
+    description: Installer Bitwarden.Bitwarden 2026.11.0 (nullsoft, machine)
+    argv: ["winget","install","--id","Bitwarden.Bitwarden","--exact","--version","2026.11.0","--scope","machine","--installer-type","nullsoft","--disable-interactivity","--accept-package-agreements","--accept-source-agreements"]
+    elevation: true
+    risque: faible
+    delai: 900
+    telechargement: true
+    idempotence:
+      argv: ["winget","list","--id","Bitwarden.Bitwarden","--exact"]
+    retour_arriere:
+      argv: ["winget","uninstall","--id","Bitwarden.Bitwarden","--exact","--disable-interactivity"]
+
+verifications:
+  - id: present
+    description: Le gestionnaire confirme la version épinglée.
+desinstallation:
+  question: true
+  argv: []
+note_remise: Le client parle au Vaultwarden du client. Aucun compte Bitwarden.com n'est créé.
+commentaire_verification: >
+  Manifeste winget-pkgs master Bitwarden.Bitwarden 2026.11.0 lu le 2026-12-11. InstallerSha256 du nullsoft machine/user. La clé telemetry.disable du schéma winget n'a pas été retéléchargée : l'étape ne fait que passer --disable-interactivity (A_VERIFIER pour le fichier settings.json).

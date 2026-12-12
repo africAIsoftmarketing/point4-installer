@@ -1,0 +1,50 @@
+cle: anythingllm
+nom: AnythingLLM
+licence: MIT
+depot: Mintplex-Labs/anything-llm
+controles_point4:
+  - A_VERIFIER
+plateformes: [windows]
+version: "1.20.0"
+source:
+  type: winget
+  id: A_VERIFIER
+  note: le dossier manifests/m/MintplexLabs/AnythingLLM était absent de winget-pkgs master le 2026-12-11
+integrite:
+  type: sha256
+  valeur: A_VERIFIER
+telemetrie:
+  editeur: aucune
+  agent: desactivee
+  winget: desactivee
+  brew: HOMEBREW_NO_ANALYTICS=1
+prerequis:
+  os: [windows-11]
+  arch: [x64, arm64]
+  ram_mo: 512
+  disque_mo: 2000
+  ports: []
+  recettes: []
+parametres: []
+secrets: []
+etapes:
+  - id: installer
+    description: Installation refusée tant que l'identifiant winget et le SHA-256 ne sont pas vérifiés
+    argv: ["winget","install","--id","A_VERIFIER","--exact","--disable-interactivity"]
+    elevation: true
+    risque: eleve
+    delai: 900
+    idempotence:
+      argv: ["winget","list","--id","A_VERIFIER"]
+    retour_arriere:
+      argv: []
+
+verifications:
+  - id: present
+    description: Le gestionnaire confirme la version épinglée.
+desinstallation:
+  question: true
+  argv: []
+note_remise: Ne pas installer AnythingLLM tant que l'intégrité n'est pas épinglée.
+commentaire_verification: >
+  Version 1.20.0 lue le 2026-12-11 dans formulae.brew.sh/api/cask/anythingllm.json. Le cask Homebrew a sha256 no_check et une URL /latest/ : non utilisable comme épingle. L'identifiant winget n'a pas été trouvé. A_VERIFIER.

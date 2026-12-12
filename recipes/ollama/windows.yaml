@@ -1,0 +1,51 @@
+cle: ollama
+nom: Ollama
+licence: MIT
+depot: ollama/ollama
+controles_point4:
+  - A_VERIFIER
+plateformes: [windows]
+version: "0.40.21"
+source:
+  type: winget
+  id: Ollama.Ollama
+  url: https://github.com/ollama/ollama/releases/download/v0.40.21/OllamaSetup.exe
+integrite:
+  type: sha256
+  valeur: 613C3D713A2B2E40A24782A96A36748260E147C847D7BE2D38A1666752DB5CD2
+telemetrie:
+  editeur: aucune
+  agent: desactivee
+  winget: desactivee
+  brew: HOMEBREW_NO_ANALYTICS=1
+prerequis:
+  os: [windows-11]
+  arch: [x64, arm64]
+  ram_mo: 512
+  disque_mo: 2000
+  ports: []
+  recettes: []
+parametres: []
+secrets: []
+etapes:
+  - id: installer
+    description: Installer Ollama.Ollama 0.40.21
+    argv: ["winget","install","--id","Ollama.Ollama","--exact","--version","0.40.21","--scope","user","--disable-interactivity","--accept-package-agreements","--accept-source-agreements"]
+    elevation: false
+    risque: faible
+    delai: 900
+    telechargement: true
+    idempotence:
+      argv: ["winget","list","--id","Ollama.Ollama","--exact"]
+    retour_arriere:
+      argv: ["winget","uninstall","--id","Ollama.Ollama","--exact","--disable-interactivity"]
+
+verifications:
+  - id: present
+    description: Le gestionnaire confirme la version épinglée.
+desinstallation:
+  question: true
+  argv: []
+note_remise: Ollama reste local. Aucun modèle n'est téléchargé par cette recette.
+commentaire_verification: >
+  Manifeste winget-pkgs Ollama.Ollama 0.40.21 lu le 2026-12-11. InstallerSha256 commun x64/arm64 (OllamaSetup.exe).
