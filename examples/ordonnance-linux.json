@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "client": {
+    "nom": "Santé Plus Sahel",
+    "pile": "A",
+    "hebergement": "vps",
+    "postes": "win",
+    "comptes": "s"
+  },
+  "lots": [
+    {
+      "lot": 1,
+      "services": [
+        {
+          "id": 2,
+          "nom": "Socle serveur",
+          "roles": [
+            {"role": "Moteur de conteneurs", "outil": "docker"},
+            {"role": "Mots de passe d'équipe", "outil": "vaultwarden"},
+            {"role": "Détection d'intrusion", "outil": "crowdsec"},
+            {"role": "Sauvegardes", "outil": "restic"}
+          ]
+        }
+      ]
+    }
+  ],
+  "cibles": [
+    {"nom": "srv-canada-01", "type": "linux", "adresse": "10.8.0.2"}
+  ]
+}

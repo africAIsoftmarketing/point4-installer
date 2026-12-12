@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+var/
+dist/
+build/
+*.egg-info/
+*.sqlite
+*.age
+remise-age.key
+.DS_Store

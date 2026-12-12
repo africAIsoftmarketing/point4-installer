@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://point4.ca/schemas/recette.schema.json",
+  "title": "Recette Point4Installer",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cle", "nom", "licence", "depot", "controles_point4", "plateformes", "version", "source", "integrite", "telemetrie", "prerequis", "etapes", "verifications", "desinstallation", "note_remise"],
+  "properties": {
+    "cle": { "type": "string" },
+    "nom": { "type": "string" },
+    "licence": { "type": "string" },
+    "depot": { "type": "string" },
+    "controles_point4": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "plateformes": {
+      "type": "array",
+      "items": { "enum": ["linux", "windows", "macos"] }
+    },
+    "version": { "type": "string", "minLength": 1 },
+    "source": { "type": "object" },
+    "integrite": { "type": "object" },
+    "telemetrie": { "type": "object" },
+    "prerequis": { "type": "object" },
+    "parametres": { "type": "array" },
+    "secrets": { "type": "array" },
+    "etapes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "description", "elevation", "risque", "delai"],
+        "properties": {
+          "id": { "type": "string" },
+          "description": { "type": "string" },
+          "argv": { "type": "array", "items": { "type": "string" } },
+          "outil": { "type": "string" },
+          "elevation": { "type": "boolean" },
+          "risque": { "enum": ["faible", "moyen", "eleve"] },
+          "idempotence": { "type": "object" },
+          "delai": { "type": "integer", "minimum": 1 },
+          "retour_arriere": {},
+          "reseau": { "type": "boolean" },
+          "contenu": { "type": "string" },
+          "destination": { "type": "string" },
+          "telechargement": { "type": "boolean" },
+          "navigateur": { "type": "boolean" },
+          "justification_navigateur": { "type": "string" }
+        }
+      }
+    },
+    "post_configuration": { "type": "array" },
+    "verifications": { "type": "array" },
+    "desinstallation": { "type": "object" },
+    "note_remise": { "type": "string" },
+    "commentaire_verification": { "type": "string" }
+  }
+}

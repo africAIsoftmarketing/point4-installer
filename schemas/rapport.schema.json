@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://point4.ca/schemas/rapport.schema.json",
+  "title": "Rapport de remise",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "client", "intervention", "installe", "verifications", "controles_point4", "secrets", "audit", "actions_restantes", "captures"],
+  "properties": {
+    "version": { "type": "integer", "const": 1 },
+    "client": { "type": "string" },
+    "intervention": { "type": "string" },
+    "installe": { "type": "array" },
+    "verifications": { "type": "array" },
+    "controles_point4": { "type": "array" },
+    "secrets": {
+      "type": "object",
+      "required": ["mode", "emplacement"],
+      "properties": {
+        "mode": { "enum": ["age", "vaultwarden", "aucun"] },
+        "emplacement": { "type": "string" },
+        "hash_fichier": { "type": "string" }
+      }
+    },
+    "audit": {
+      "type": "object",
+      "required": ["hash_final", "cle_publique"],
+      "properties": {
+        "hash_final": { "type": "string" },
+        "cle_publique": { "type": "string" }
+      }
+    },
+    "actions_restantes": { "type": "array", "items": { "type": "string" } },
+    "captures": { "type": "array" },
+    "constats": { "type": "array" },
+    "note": { "type": "string" }
+  }
+}
