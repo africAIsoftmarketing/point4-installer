@@ -1,0 +1,53 @@
+cle: kopia
+nom: KopiaUI
+licence: Apache-2.0
+depot: kopia/kopia
+controles_point4:
+  - A_VERIFIER
+plateformes: [macos]
+version: "0.23.1"
+source:
+  type: brew-cask
+  cask: kopiaui
+  url_arm64: https://github.com/kopia/kopia/releases/download/v0.23.1/KopiaUI-0.23.1-arm64.dmg
+  url_x64: https://github.com/kopia/kopia/releases/download/v0.23.1/KopiaUI-0.23.1.dmg
+integrite:
+  type: sha256
+  valeur: f2adb1869c603c66aaeabd846affd21df426c614cc8285230f5465f9389a003c
+  x64: 518c6ff1ed4c992085f1c2ce3eeec0d8616562d855c12b82d7da02eb2103b7a5
+telemetrie:
+  editeur: aucune
+  agent: desactivee
+  winget: desactivee
+  brew: HOMEBREW_NO_ANALYTICS=1
+prerequis:
+  os: [macos-14]
+  arch: [x64, arm64]
+  ram_mo: 512
+  disque_mo: 2000
+  ports: []
+  recettes: []
+parametres: []
+secrets: []
+etapes:
+  - id: installer
+    description: Installer le cask kopiaui sans analytique
+    argv: ["env","HOMEBREW_NO_ANALYTICS=1","brew","install","--cask","kopiaui"]
+    elevation: false
+    risque: faible
+    delai: 900
+    telechargement: true
+    idempotence:
+      argv: ["brew","list","--cask","kopiaui"]
+    retour_arriere:
+      argv: ["env","HOMEBREW_NO_ANALYTICS=1","brew","uninstall","--cask","kopiaui"]
+
+verifications:
+  - id: present
+    description: Le gestionnaire confirme la version épinglée.
+desinstallation:
+  question: true
+  argv: []
+note_remise: Choisir le SHA arm64 ou x64 selon l'architecture avant d'ouvrir le DMG.
+commentaire_verification: >
+  formulae.brew.sh/api/cask/kopiaui.json le 2026-12-11. arm64 f2adb186… et variation macOS 518c6ff1… pour KopiaUI-0.23.1.dmg.

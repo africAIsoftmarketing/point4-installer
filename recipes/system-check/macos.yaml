@@ -1,0 +1,58 @@
+cle: system-check
+nom: Constat macOS
+licence: A_VERIFIER
+depot: point4/point4-installer
+controles_point4:
+  - A_VERIFIER
+plateformes: [macos]
+version: "1"
+source:
+  type: local
+integrite:
+  type: aucune-installation
+  valeur: constat-seulement
+telemetrie:
+  editeur: aucune
+  agent: desactivee
+prerequis:
+  os: [macos-14, macos-13]
+  arch: [arm64, x64]
+  ram_mo: 0
+  disque_mo: 0
+  ports: []
+  recettes: []
+parametres: []
+secrets: []
+etapes:
+  - id: filevault
+    description: Constater FileVault sans lire la clé de récupération
+    argv: ["fdesetup","status"]
+    elevation: false
+    risque: faible
+    delai: 30
+    retour_arriere:
+      argv: []
+  - id: parefeu
+    description: Constater le pare-feu applicatif
+    argv: ["defaults","read","/Library/Preferences/com.apple.alf","globalstate"]
+    elevation: false
+    risque: faible
+    delai: 15
+    retour_arriere:
+      argv: []
+  - id: sip
+    description: Constater SIP et Gatekeeper
+    argv: ["csrutil","status"]
+    elevation: false
+    risque: faible
+    delai: 15
+    retour_arriere:
+      argv: []
+verifications:
+  - id: constat
+    description: Aucune correction automatique.
+desinstallation:
+  question: false
+  argv: []
+note_remise: Constat seulement. La clé de récupération FileVault n'est pas extraite.
+commentaire_verification: fdesetup status ne renvoie pas la clé. DEC-014.

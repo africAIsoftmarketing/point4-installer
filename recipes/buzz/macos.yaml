@@ -1,0 +1,53 @@
+cle: buzz
+nom: Buzz
+licence: MIT
+depot: chidiwilliams/buzz
+controles_point4:
+  - A_VERIFIER
+plateformes: [macos]
+version: "1.4.5"
+source:
+  type: brew-cask
+  cask: buzz
+  url_arm64: https://github.com/chidiwilliams/buzz/releases/download/v1.4.5/Buzz-1.4.5-mac-ARM64.dmg
+  url_x64: https://github.com/chidiwilliams/buzz/releases/download/v1.4.5/Buzz-1.4.5-mac-X64.dmg
+integrite:
+  type: sha256
+  valeur: db705058144c859e15d410e11a2b7a4b6faeb6994aab8e8101bd0bb5a05a06a8
+  x64: A_VERIFIER
+telemetrie:
+  editeur: aucune
+  agent: desactivee
+  winget: desactivee
+  brew: HOMEBREW_NO_ANALYTICS=1
+prerequis:
+  os: [macos-14]
+  arch: [x64, arm64]
+  ram_mo: 512
+  disque_mo: 2000
+  ports: []
+  recettes: []
+parametres: []
+secrets: []
+etapes:
+  - id: installer
+    description: Installer le cask buzz (SHA arm64 épinglé, Intel A_VERIFIER)
+    argv: ["env","HOMEBREW_NO_ANALYTICS=1","brew","install","--cask","buzz"]
+    elevation: false
+    risque: moyen
+    delai: 900
+    telechargement: true
+    idempotence:
+      argv: ["brew","list","--cask","buzz"]
+    retour_arriere:
+      argv: ["env","HOMEBREW_NO_ANALYTICS=1","brew","uninstall","--cask","buzz"]
+
+verifications:
+  - id: present
+    description: Le gestionnaire confirme la version épinglée.
+desinstallation:
+  question: true
+  argv: []
+note_remise: Sur Intel, ne pas installer tant que le SHA du DMG x64 n'est pas calculé.
+commentaire_verification: >
+  formulae.brew.sh/api/cask/buzz.json le 2026-12-11 : 1.4.5, sha256 arm64 db705058…. Le DMG x64 fait environ 540 Mo et n'a pas été téléchargé : A_VERIFIER.

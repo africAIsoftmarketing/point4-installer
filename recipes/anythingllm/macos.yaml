@@ -1,0 +1,50 @@
+cle: anythingllm
+nom: AnythingLLM
+licence: MIT
+depot: Mintplex-Labs/anything-llm
+controles_point4:
+  - A_VERIFIER
+plateformes: [macos]
+version: "1.20.0"
+source:
+  type: brew-cask
+  cask: anythingllm
+  url: A_VERIFIER
+integrite:
+  type: sha256
+  valeur: A_VERIFIER
+telemetrie:
+  editeur: aucune
+  agent: desactivee
+  winget: desactivee
+  brew: HOMEBREW_NO_ANALYTICS=1
+prerequis:
+  os: [macos-14]
+  arch: [x64, arm64]
+  ram_mo: 512
+  disque_mo: 2000
+  ports: []
+  recettes: []
+parametres: []
+secrets: []
+etapes:
+  - id: installer
+    description: Cask anythingllm sans condensat amont (sha256 no_check). Approbation requise.
+    argv: ["env","HOMEBREW_NO_ANALYTICS=1","brew","install","--cask","anythingllm"]
+    elevation: false
+    risque: eleve
+    delai: 900
+    idempotence:
+      argv: ["brew","list","--cask","anythingllm"]
+    retour_arriere:
+      argv: ["env","HOMEBREW_NO_ANALYTICS=1","brew","uninstall","--cask","anythingllm"]
+
+verifications:
+  - id: present
+    description: Le gestionnaire confirme la version épinglée.
+desinstallation:
+  question: true
+  argv: []
+note_remise: Vérifier codesign et spctl après installation. Ne pas traiter l'URL /latest/ comme une version figée.
+commentaire_verification: >
+  formulae.brew.sh/api/cask/anythingllm.json le 2026-12-11 : version 1.20.0, sha256 no_check, URL cdn.anythingllm.com/latest. Condensat A_VERIFIER.

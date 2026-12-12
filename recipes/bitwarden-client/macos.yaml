@@ -1,0 +1,51 @@
+cle: bitwarden-client
+nom: Client Bitwarden
+licence: GPL-3.0-only
+depot: bitwarden/clients
+controles_point4:
+  - A_VERIFIER
+plateformes: [macos]
+version: "2026.11.0"
+source:
+  type: brew-cask
+  cask: bitwarden
+  url: https://github.com/bitwarden/clients/releases/download/desktop-v2026.11.0/bit-Bitwarden-2026.11.0-universal.dmg
+integrite:
+  type: sha256
+  valeur: c6d90fe5054874736fb0b59967340f3b911e60cfd502b82d9196c50568bf2bd3
+telemetrie:
+  editeur: aucune
+  agent: desactivee
+  winget: desactivee
+  brew: HOMEBREW_NO_ANALYTICS=1
+prerequis:
+  os: [macos-14]
+  arch: [x64, arm64]
+  ram_mo: 512
+  disque_mo: 2000
+  ports: []
+  recettes: []
+parametres: []
+secrets: []
+etapes:
+  - id: installer
+    description: Installer le cask bitwarden sans analytique
+    argv: ["env","HOMEBREW_NO_ANALYTICS=1","brew","install","--cask","bitwarden"]
+    elevation: false
+    risque: faible
+    delai: 900
+    telechargement: true
+    idempotence:
+      argv: ["brew","list","--cask","bitwarden"]
+    retour_arriere:
+      argv: ["env","HOMEBREW_NO_ANALYTICS=1","brew","uninstall","--cask","bitwarden"]
+
+verifications:
+  - id: present
+    description: Le gestionnaire confirme la version épinglée.
+desinstallation:
+  question: true
+  argv: []
+note_remise: DMG universel, Apple Silicon et Intel.
+commentaire_verification: >
+  formulae.brew.sh/api/cask/bitwarden.json le 2026-12-11 : version 2026.11.0, sha256 c6d90fe5054874736fb0b59967340f3b911e60cfd502b82d9196c50568bf2bd3, DMG universel.

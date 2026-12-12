@@ -1,0 +1,50 @@
+cle: ollama
+nom: Ollama
+licence: MIT
+depot: ollama/ollama
+controles_point4:
+  - A_VERIFIER
+plateformes: [macos]
+version: "0.40.21"
+source:
+  type: brew-formula
+  formula: ollama
+integrite:
+  type: brew-bottle
+  valeur: A_VERIFIER
+telemetrie:
+  editeur: aucune
+  agent: desactivee
+  winget: desactivee
+  brew: HOMEBREW_NO_ANALYTICS=1
+prerequis:
+  os: [macos-14]
+  arch: [x64, arm64]
+  ram_mo: 512
+  disque_mo: 2000
+  ports: []
+  recettes: []
+parametres: []
+secrets: []
+etapes:
+  - id: installer
+    description: Installer la formule ollama 0.40.21. Le SHA de la bouteille reste A_VERIFIER.
+    argv: ["env","HOMEBREW_NO_ANALYTICS=1","brew","install","ollama"]
+    elevation: false
+    risque: moyen
+    delai: 900
+    telechargement: true
+    idempotence:
+      argv: ["brew","list","ollama"]
+    retour_arriere:
+      argv: ["env","HOMEBREW_NO_ANALYTICS=1","brew","uninstall","ollama"]
+
+verifications:
+  - id: present
+    description: Le gestionnaire confirme la version épinglée.
+desinstallation:
+  question: true
+  argv: []
+note_remise: Ollama local. Aucun modèle tiré automatiquement.
+commentaire_verification: >
+  formulae.brew.sh/api/formula/ollama.json le 2026-12-11 : version stable 0.40.21. SHA de bouteille non extrait : A_VERIFIER. Homebrew vérifie ses bouteilles ; p4i n'a pas recopié le condensat.
