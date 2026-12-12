@@ -1,0 +1,143 @@
+cle: authentik
+nom: Authentik
+licence: MIT
+depot: goauthentik/authentik
+controles_point4:
+  - A_VERIFIER
+plateformes: [linux]
+version: "2026.11.0"
+source:
+  type: docker
+  image: ghcr.io/goauthentik/server
+  etiquette: "2026.11.0"
+  digest: sha256:2621c13c611ef730d1c8bbc807bd4d7e2e786738347352f1c9cc05dcbd005398
+  postgres: docker.io/library/postgres@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+integrite:
+  type: digest
+  valeur: sha256:2621c13c611ef730d1c8bbc807bd4d7e2e786738347352f1c9cc05dcbd005398
+telemetrie:
+  editeur: aucune
+  agent: desactivee
+prerequis:
+  os: [ubuntu-24.04]
+  arch: [x64, arm64]
+  ram_mo: 2048
+  disque_mo: 2000
+  ports: [9000]
+  recettes: [docker]
+parametres:
+  - id: courriel_admin
+    question: Courriel du compte administrateur Authentik
+    type: email
+    requis: true
+    defaut: ""
+secrets:
+  - id: secret_key
+    longueur: 64
+    alphabet: urlsafe
+  - id: pg_pass
+    longueur: 40
+    alphabet: urlsafe
+  - id: bootstrap_password
+    longueur: 32
+    alphabet: urlsafe
+etapes:
+  - id: pull-server
+    description: Télécharger l'image Authentik épinglée (ghcr, pas latest)
+    argv: ["docker", "pull", "ghcr.io/goauthentik/server@sha256:2621c13c611ef730d1c8bbc807bd4d7e2e786738347352f1c9cc05dcbd005398"]
+    elevation: true
+    risque: faible
+    delai: 900
+    telechargement: true
+    idempotence:
+      argv: ["docker", "image", "inspect", "ghcr.io/goauthentik/server@sha256:2621c13c611ef730d1c8bbc807bd4d7e2e786738347352f1c9cc05dcbd005398"]
+    retour_arriere:
+      argv: ["docker", "image", "rm", "ghcr.io/goauthentik/server@sha256:2621c13c611ef730d1c8bbc807bd4d7e2e786738347352f1c9cc05dcbd005398"]
+  - id: pull-postgres
+    description: Télécharger postgres 16-alpine épinglé par le digest observé
+    argv: ["docker", "pull", "docker.io/library/postgres@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6"]
+    elevation: true
+    risque: faible
+    delai: 900
+    telechargement: true
+    idempotence:
+      argv: ["docker", "image", "inspect", "docker.io/library/postgres@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6"]
+    retour_arriere:
+      argv: ["docker", "image", "rm", "docker.io/library/postgres@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6"]
+  - id: compose
+    description: Compose de bootstrap. Pas de socket Docker monté (DEC-020).
+    outil: fs.write_template
+    elevation: true
+    risque: faible
+    delai: 30
+    destination: /var/lib/p4i/stacks/authentik/compose.yml
+    contenu: |
+      services:
+        postgresql:
+          image: docker.io/library/postgres@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+          environment:
+            POSTGRES_DB: authentik
+            POSTGRES_USER: authentik
+            POSTGRES_PASSWORD: ${secret:pg_pass}
+          volumes:
+            - ./database:/var/lib/postgresql/data
+        server:
+          image: ghcr.io/goauthentik/server@sha256:2621c13c611ef730d1c8bbc807bd4d7e2e786738347352f1c9cc05dcbd005398
+          command: server
+          environment:
+            AUTHENTIK_SECRET_KEY: ${secret:secret_key}
+            AUTHENTIK_POSTGRESQL__HOST: postgresql
+            AUTHENTIK_POSTGRESQL__NAME: authentik
+            AUTHENTIK_POSTGRESQL__USER: authentik
+            AUTHENTIK_POSTGRESQL__PASSWORD: ${secret:pg_pass}
+            AUTHENTIK_BOOTSTRAP_PASSWORD: ${secret:bootstrap_password}
+            AUTHENTIK_BOOTSTRAP_EMAIL: ${param:courriel_admin}
+          ports:
+            - "9000:9000"
+        worker:
+          image: ghcr.io/goauthentik/server@sha256:2621c13c611ef730d1c8bbc807bd4d7e2e786738347352f1c9cc05dcbd005398
+          command: worker
+          environment:
+            AUTHENTIK_SECRET_KEY: ${secret:secret_key}
+            AUTHENTIK_POSTGRESQL__HOST: postgresql
+            AUTHENTIK_POSTGRESQL__NAME: authentik
+            AUTHENTIK_POSTGRESQL__USER: authentik
+            AUTHENTIK_POSTGRESQL__PASSWORD: ${secret:pg_pass}
+    retour_arriere:
+      argv: ["rm", "-f", "/var/lib/p4i/stacks/authentik/compose.yml"]
+  - id: up
+    description: Démarrer Authentik
+    argv: ["docker", "compose", "-f", "/var/lib/p4i/stacks/authentik/compose.yml", "up", "-d"]
+    elevation: true
+    risque: faible
+    delai: 300
+    idempotence:
+      argv: ["docker", "compose", "-f", "/var/lib/p4i/stacks/authentik/compose.yml", "ps", "--status", "running"]
+    retour_arriere:
+      argv: ["docker", "compose", "-f", "/var/lib/p4i/stacks/authentik/compose.yml", "down"]
+  - id: verification-connexion
+    description: Vérification navigateur d'une connexion au compte créé
+    outil: browser.verifier
+    navigateur: true
+    justification_navigateur: La configuration se fait par AUTHENTIK_BOOTSTRAP_* puis l'API. Le navigateur ne sert qu'à prouver la connexion pour le rapport.
+    elevation: false
+    risque: faible
+    delai: 120
+    retour_arriere:
+      argv: []
+verifications:
+  - id: http
+    description: GET http://127.0.0.1:9000/-/health/live/ après démarrage
+desinstallation:
+  question: true
+  argv: ["docker", "compose", "-f", "/var/lib/p4i/stacks/authentik/compose.yml", "down"]
+note_remise: Le mot de passe d'amorçage et la clé secrète sont dans la remise, pas dans ce rapport.
+commentaire_verification: >
+  Étiquette 2026.11.0 confirmée le 2026-12-11 (GitHub goauthentik/authentik,
+  prerelease false). Digest d'index lu le même jour sur ghcr.io
+  (Docker-Content-Digest de manifests/2026.11.0).
+  postgres:16-alpine observé ce jour-là :
+  sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+  (hub.docker.com, étiquette flottante figée par le digest).
+  Le compose officiel monte /var/run/docker.sock pour le worker : cette
+  recette ne le fait pas (DEC-020).

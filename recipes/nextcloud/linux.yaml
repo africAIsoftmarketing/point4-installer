@@ -1,0 +1,152 @@
+cle: nextcloud
+nom: Nextcloud
+licence: AGPL-3.0-only
+depot: nextcloud/server
+controles_point4:
+  - A_VERIFIER
+plateformes: [linux]
+version: "31.0.14"
+source:
+  type: docker
+  image: nextcloud
+  etiquette: "31.0.14"
+  digest: sha256:07ec73cc816e58d6f45a162cd53ef886462c29271a23fc68d0124cec276e3767
+integrite:
+  type: digest
+  valeur: sha256:07ec73cc816e58d6f45a162cd53ef886462c29271a23fc68d0124cec276e3767
+telemetrie:
+  editeur: aucune
+  agent: desactivee
+prerequis:
+  os: [ubuntu-24.04]
+  arch: [x64, arm64]
+  ram_mo: 1024
+  disque_mo: 5000
+  ports: [8081]
+  recettes: [docker]
+parametres:
+  - id: domaine
+    question: Nom de domaine de Nextcloud
+    type: hostname
+    requis: true
+    defaut: ""
+  - id: admin_user
+    question: Nom du compte administrateur Nextcloud
+    type: identifiant
+    requis: true
+    defaut: ""
+secrets:
+  - id: admin_password
+    longueur: 32
+    alphabet: urlsafe
+etapes:
+  - id: pull
+    description: Télécharger nextcloud:31.0.14 épinglé (variante apache par défaut de cette étiquette)
+    argv: ["docker", "pull", "nextcloud@sha256:07ec73cc816e58d6f45a162cd53ef886462c29271a23fc68d0124cec276e3767"]
+    elevation: true
+    risque: faible
+    delai: 900
+    telechargement: true
+    idempotence:
+      argv: ["docker", "image", "inspect", "nextcloud@sha256:07ec73cc816e58d6f45a162cd53ef886462c29271a23fc68d0124cec276e3767"]
+    retour_arriere:
+      argv: ["docker", "image", "rm", "nextcloud@sha256:07ec73cc816e58d6f45a162cd53ef886462c29271a23fc68d0124cec276e3767"]
+  - id: compose
+    description: Écrire le Compose. Configuration ultérieure par occ, pas par l'assistant web.
+    outil: fs.write_template
+    elevation: true
+    risque: faible
+    delai: 30
+    destination: /var/lib/p4i/stacks/nextcloud/compose.yml
+    contenu: |
+      services:
+        nextcloud:
+          image: nextcloud@sha256:07ec73cc816e58d6f45a162cd53ef886462c29271a23fc68d0124cec276e3767
+          restart: unless-stopped
+          ports:
+            - "8081:80"
+          volumes:
+            - ./html:/var/www/html
+          environment:
+            NEXTCLOUD_ADMIN_USER: ${param:admin_user}
+            NEXTCLOUD_ADMIN_PASSWORD: ${secret:admin_password}
+            NEXTCLOUD_TRUSTED_DOMAINS: ${param:domaine}
+            OVERWRITEPROTOCOL: https
+    retour_arriere:
+      argv: ["rm", "-f", "/var/lib/p4i/stacks/nextcloud/compose.yml"]
+  - id: up
+    description: Démarrer Nextcloud
+    argv: ["docker", "compose", "-f", "/var/lib/p4i/stacks/nextcloud/compose.yml", "up", "-d"]
+    elevation: true
+    risque: faible
+    delai: 300
+    idempotence:
+      argv: ["docker", "compose", "-f", "/var/lib/p4i/stacks/nextcloud/compose.yml", "ps", "--status", "running"]
+    retour_arriere:
+      argv: ["docker", "compose", "-f", "/var/lib/p4i/stacks/nextcloud/compose.yml", "down"]
+  - id: occ-maintenance
+    description: Régler le domaine via occ (pas via le navigateur)
+    argv:
+      - docker
+      - compose
+      - -f
+      - /var/lib/p4i/stacks/nextcloud/compose.yml
+      - exec
+      - -T
+      - -u
+      - www-data
+      - nextcloud
+      - php
+      - occ
+      - config:system:set
+      - overwrite.cli.url
+      - --value=https://${param:domaine}
+    elevation: true
+    risque: faible
+    delai: 120
+    retour_arriere:
+      argv: []
+  - id: oidc-authentik
+    description: Déclarer Authentik comme fournisseur OIDC si les deux sont dans l'ordonnance
+    si_recette: authentik
+    argv:
+      - docker
+      - compose
+      - -f
+      - /var/lib/p4i/stacks/nextcloud/compose.yml
+      - exec
+      - -T
+      - -u
+      - www-data
+      - nextcloud
+      - php
+      - occ
+      - app:enable
+      - user_oidc
+    elevation: true
+    risque: moyen
+    delai: 120
+    retour_arriere:
+      argv: ["docker", "compose", "-f", "/var/lib/p4i/stacks/nextcloud/compose.yml", "exec", "-T", "-u", "www-data", "nextcloud", "php", "occ", "app:disable", "user_oidc"]
+  - id: verification-sso
+    description: Capture de la connexion, masquée, pour le rapport
+    outil: browser.verifier
+    navigateur: true
+    justification_navigateur: La configuration est faite par occ. Le navigateur ne sert qu'à la vérification de connexion, y compris le parcours SSO quand Authentik est présent.
+    elevation: false
+    risque: faible
+    delai: 120
+    retour_arriere:
+      argv: []
+verifications:
+  - id: status
+    argv: ["docker", "compose", "-f", "/var/lib/p4i/stacks/nextcloud/compose.yml", "exec", "-T", "-u", "www-data", "nextcloud", "php", "occ", "status"]
+desinstallation:
+  question: true
+  argv: ["docker", "compose", "-f", "/var/lib/p4i/stacks/nextcloud/compose.yml", "down"]
+note_remise: Les données restent dans le volume html. Le mot de passe administrateur est dans la remise.
+commentaire_verification: >
+  Digest lu le 2026-12-11 sur hub.docker.com pour l'étiquette 31.0.14
+  (identique à 31.0.14-apache). Nextcloud AIO n'est pas retenu : ses images
+  ne sont pas épinglées au moment où la recette est écrite (DEC-019).
+  L'exception de digests d'AIO est donc évitée plutôt que contournée.
