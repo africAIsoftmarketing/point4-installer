@@ -1,0 +1,80 @@
+cle: crowdsec
+nom: CrowdSec
+licence: MIT
+depot: crowdsecurity/crowdsec
+controles_point4:
+  - A_VERIFIER
+plateformes: [linux]
+version: "1.8.3"
+source:
+  type: docker
+  image: crowdsecurity/crowdsec
+  etiquette: v1.8.3
+  digest: sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42
+integrite:
+  type: digest
+  valeur: sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42
+telemetrie:
+  editeur: aucune
+  agent: desactivee
+  note: la télémétrie de l'agent CrowdSec n'est pas activée par cette recette
+prerequis:
+  os: [ubuntu-24.04, ubuntu-22.04, debian-12]
+  arch: [x64, arm64]
+  ram_mo: 256
+  disque_mo: 400
+  ports: []
+  recettes: [docker]
+parametres: []
+secrets: []
+etapes:
+  - id: pull
+    description: Télécharger crowdsecurity/crowdsec épinglé
+    argv: ["docker", "pull", "crowdsecurity/crowdsec@sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42"]
+    elevation: true
+    risque: faible
+    delai: 900
+    telechargement: true
+    idempotence:
+      argv: ["docker", "image", "inspect", "crowdsecurity/crowdsec@sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42"]
+    retour_arriere:
+      argv: ["docker", "image", "rm", "crowdsecurity/crowdsec@sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42"]
+  - id: compose
+    description: Écrire le Compose sans publier de port (ports d'écoute A_VERIFIER)
+    outil: fs.write_template
+    elevation: true
+    risque: faible
+    delai: 30
+    destination: /var/lib/p4i/stacks/crowdsec/compose.yml
+    contenu: |
+      services:
+        crowdsec:
+          image: crowdsecurity/crowdsec@sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42
+          restart: unless-stopped
+          volumes:
+            - ./data:/var/lib/crowdsec/data
+    retour_arriere:
+      argv: ["rm", "-f", "/var/lib/p4i/stacks/crowdsec/compose.yml"]
+  - id: up
+    description: Démarrer CrowdSec
+    argv: ["docker", "compose", "-f", "/var/lib/p4i/stacks/crowdsec/compose.yml", "up", "-d"]
+    elevation: true
+    risque: faible
+    delai: 180
+    idempotence:
+      argv: ["docker", "compose", "-f", "/var/lib/p4i/stacks/crowdsec/compose.yml", "ps", "--status", "running"]
+    retour_arriere:
+      argv: ["docker", "compose", "-f", "/var/lib/p4i/stacks/crowdsec/compose.yml", "down"]
+verifications:
+  - id: version
+    argv: ["docker", "compose", "-f", "/var/lib/p4i/stacks/crowdsec/compose.yml", "exec", "-T", "crowdsec", "cscli", "version"]
+desinstallation:
+  question: true
+  argv: ["docker", "compose", "-f", "/var/lib/p4i/stacks/crowdsec/compose.yml", "down"]
+note_remise: CrowdSec tourne sans port publié. L'ouverture du pare-feu est une étape séparée, soumise à approbation.
+commentaire_verification: >
+  Étiquette v1.8.3 confirmée le 2026-12-11 via l'API GitHub
+  crowdsecurity/crowdsec/releases/latest et le digest
+  sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42
+  lu sur hub.docker.com/v2/repositories/crowdsecurity/crowdsec/tags.
+  Les ports d'écoute du conteneur ne sont pas publiés : non confirmés ici (A_VERIFIER).

@@ -1,0 +1,94 @@
+cle: vaultwarden
+nom: Vaultwarden
+licence: AGPL-3.0-only
+depot: dani-garcia/vaultwarden
+controles_point4:
+  - A_VERIFIER
+plateformes: [linux]
+version: "1.37.5"
+source:
+  type: docker
+  image: vaultwarden/server
+  etiquette: "1.37.5"
+  digest: sha256:4fe17f415f90087377d37c755e0ea3cf189dcc6794e49cdd2a9adbb4937d9e1f
+integrite:
+  type: digest
+  valeur: sha256:4fe17f415f90087377d37c755e0ea3cf189dcc6794e49cdd2a9adbb4937d9e1f
+  amd64: sha256:f8863ab2519364bfc657144006682a830784e0bb501606d5e34516ee76b60b5c
+  arm64: sha256:2c45fafac6673687cfd50408c537e966d89fa6c53f21dc6de6a4ff5c2a175630
+telemetrie:
+  editeur: aucune
+  agent: desactivee
+prerequis:
+  os: [ubuntu-24.04, ubuntu-22.04, debian-12]
+  arch: [x64, arm64]
+  ram_mo: 256
+  disque_mo: 500
+  ports: [8080]
+  recettes: [docker]
+parametres:
+  - id: domaine
+    question: Nom de domaine interne ou public de Vaultwarden
+    type: hostname
+    requis: true
+    defaut: ""
+secrets:
+  - id: admin_token
+    longueur: 48
+    alphabet: urlsafe
+etapes:
+  - id: pull
+    description: Télécharger l'image épinglée par digest
+    argv: ["docker", "pull", "vaultwarden/server@sha256:4fe17f415f90087377d37c755e0ea3cf189dcc6794e49cdd2a9adbb4937d9e1f"]
+    elevation: true
+    risque: faible
+    delai: 900
+    telechargement: true
+    idempotence:
+      argv: ["docker", "image", "inspect", "vaultwarden/server@sha256:4fe17f415f90087377d37c755e0ea3cf189dcc6794e49cdd2a9adbb4937d9e1f"]
+    retour_arriere:
+      argv: ["docker", "image", "rm", "vaultwarden/server@sha256:4fe17f415f90087377d37c755e0ea3cf189dcc6794e49cdd2a9adbb4937d9e1f"]
+  - id: compose
+    description: Écrire le fichier Compose (secrets masqués dans le journal)
+    outil: fs.write_template
+    elevation: true
+    risque: faible
+    delai: 30
+    destination: /var/lib/p4i/stacks/vaultwarden/compose.yml
+    contenu: |
+      services:
+        vaultwarden:
+          image: vaultwarden/server@sha256:4fe17f415f90087377d37c755e0ea3cf189dcc6794e49cdd2a9adbb4937d9e1f
+          restart: unless-stopped
+          environment:
+            DOMAIN: https://${param:domaine}
+            ADMIN_TOKEN: ${secret:admin_token}
+          volumes:
+            - ./data:/data
+          ports:
+            - "8080:80"
+    retour_arriere:
+      argv: ["rm", "-f", "/var/lib/p4i/stacks/vaultwarden/compose.yml"]
+  - id: up
+    description: Démarrer Vaultwarden
+    argv: ["docker", "compose", "-f", "/var/lib/p4i/stacks/vaultwarden/compose.yml", "up", "-d"]
+    elevation: true
+    risque: faible
+    delai: 180
+    idempotence:
+      argv: ["docker", "compose", "-f", "/var/lib/p4i/stacks/vaultwarden/compose.yml", "ps", "--status", "running"]
+    retour_arriere:
+      argv: ["docker", "compose", "-f", "/var/lib/p4i/stacks/vaultwarden/compose.yml", "down"]
+verifications:
+  - id: vivant
+    description: La vérification HTTP de /alive est faite par l'outil net.http_check, sans navigateur.
+desinstallation:
+  question: true
+  argv: ["docker", "compose", "-f", "/var/lib/p4i/stacks/vaultwarden/compose.yml", "down"]
+note_remise: Le jeton d'administration est dans le magasin de remise, pas dans ce rapport. Les coffres sont dans le volume data.
+commentaire_verification: >
+  Digest d'index lu le 2026-12-11 sur
+  https://hub.docker.com/v2/repositories/vaultwarden/server/tags/1.37.5
+  pour l'étiquette 1.37.5 (publication GitHub dani-garcia/vaultwarden 1.37.5).
+  Digests d'architecture amd64 et arm64 lus dans le même document.
+  EXPOSE 80 confirmé sur la fiche d'image Docker Hub.

@@ -1,0 +1,65 @@
+cle: wireguard
+nom: WireGuard
+licence: GPL-2.0-only
+depot: WireGuard/wireguard-tools
+controles_point4:
+  - A_VERIFIER
+plateformes: [linux]
+version: A_VERIFIER
+source:
+  type: apt
+  paquet: wireguard
+  note: version du paquet Ubuntu noble non relue (packages.ubuntu.com injoignable le 2026-12-11)
+integrite:
+  type: apt-archive
+  valeur: A_VERIFIER
+  note: signature de l'archive Ubuntu, empreinte du dépôt non recopiée dans cette session
+telemetrie:
+  editeur: aucune
+  agent: desactivee
+prerequis:
+  os: [ubuntu-24.04, ubuntu-22.04, debian-12]
+  arch: [x64, arm64]
+  ram_mo: 64
+  disque_mo: 50
+  ports: []
+  recettes: []
+parametres: []
+secrets:
+  - id: cle_privee_interface
+    longueur: 44
+    alphabet: urlsafe
+etapes:
+  - id: paquet
+    description: Installer le paquet wireguard de la distribution (version A_VERIFIER, approbation requise)
+    argv: ["apt-get", "install", "-y", "wireguard"]
+    elevation: true
+    risque: moyen
+    delai: 300
+    idempotence:
+      argv: ["dpkg-query", "-W", "wireguard"]
+    retour_arriere:
+      argv: ["apt-get", "remove", "-y", "wireguard"]
+  - id: interface
+    description: Créer l'interface wg-p4i (modification réseau)
+    argv: ["install", "-m", "0600", "/dev/null", "/etc/wireguard/wg-p4i.conf"]
+    outil: shell
+    elevation: true
+    risque: eleve
+    reseau: true
+    delai: 60
+    idempotence:
+      argv: ["test", "-f", "/etc/wireguard/wg-p4i.conf"]
+    retour_arriere:
+      argv: ["rm", "-f", "/etc/wireguard/wg-p4i.conf"]
+verifications:
+  - id: outil
+    argv: ["wg", "help"]
+desinstallation:
+  question: true
+  argv: ["rm", "-f", "/etc/wireguard/wg-p4i.conf"]
+note_remise: L'interface wg-p4i et sa clé sont retirées par uninstall-agent. Le paquet wireguard de la distribution reste si l'opérateur le conserve.
+commentaire_verification: >
+  Le nom de paquet « wireguard » est celui d'Ubuntu. La version exacte noble
+  n'a pas pu être lue le 2026-12-11 (délai packages.ubuntu.com) : A_VERIFIER.
+  L'étape d'interface est refusée sans approbation explicite.

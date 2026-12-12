@@ -1,0 +1,78 @@
+cle: docker
+nom: Docker Engine
+licence: Apache-2.0
+depot: moby/moby
+controles_point4:
+  - A_VERIFIER
+plateformes: [linux]
+version: "5:29.10.2-1~ubuntu.24.04~noble"
+source:
+  type: apt
+  depot: https://download.docker.com/linux/ubuntu
+  distribution: ubuntu
+  suite: noble
+  paquets:
+    - docker-ce=5:29.10.2-1~ubuntu.24.04~noble
+    - docker-ce-cli=5:29.10.2-1~ubuntu.24.04~noble
+    - containerd.io=2.4.3-1~ubuntu.24.04~noble
+    - docker-buildx-plugin=0.39.1-1~ubuntu.24.04~noble
+    - docker-compose-plugin=5.8.1-1~ubuntu.24.04~noble
+integrite:
+  type: apt-gpg
+  empreinte: "9DC858229FC7DD38854AE2D88D81803C0EBFCD88"
+  valeur: "9DC858229FC7DD38854AE2D88D81803C0EBFCD88"
+telemetrie:
+  editeur: aucune
+  agent: desactivee
+prerequis:
+  os: [ubuntu-24.04, ubuntu-22.04, debian-12]
+  arch: [x64, arm64]
+  ram_mo: 512
+  disque_mo: 2000
+  ports: []
+  recettes: []
+parametres: []
+secrets: []
+etapes:
+  - id: cle-gpg
+    description: Déposer la clé APT Docker officielle (pas de curl|sh)
+    argv: ["curl", "-fsSL", "-o", "/etc/apt/keyrings/docker.asc", "https://download.docker.com/linux/ubuntu/gpg"]
+    elevation: true
+    risque: faible
+    delai: 120
+    idempotence:
+      argv: ["test", "-f", "/etc/apt/keyrings/docker.asc"]
+    retour_arriere:
+      argv: ["rm", "-f", "/etc/apt/keyrings/docker.asc"]
+  - id: paquets
+    description: Installer les paquets Docker épinglés du dépôt noble stable
+    argv:
+      - apt-get
+      - install
+      - -y
+      - docker-ce=5:29.10.2-1~ubuntu.24.04~noble
+      - docker-ce-cli=5:29.10.2-1~ubuntu.24.04~noble
+      - containerd.io=2.4.3-1~ubuntu.24.04~noble
+      - docker-buildx-plugin=0.39.1-1~ubuntu.24.04~noble
+      - docker-compose-plugin=5.8.1-1~ubuntu.24.04~noble
+    elevation: true
+    risque: faible
+    delai: 900
+    idempotence:
+      argv: ["dpkg-query", "-W", "docker-ce"]
+    retour_arriere:
+      argv: ["apt-get", "remove", "-y", "docker-ce", "docker-ce-cli", "docker-compose-plugin"]
+verifications:
+  - id: version
+    argv: ["docker", "version"]
+desinstallation:
+  question: true
+  argv: ["apt-get", "remove", "-y", "docker-ce", "docker-ce-cli"]
+note_remise: Docker Engine est installé depuis download.docker.com. Les données des conteneurs restent dans /var/lib/docker.
+commentaire_verification: >
+  Le 2026-12-11, les versions les plus élevées ont été lues dans
+  https://download.docker.com/linux/ubuntu/dists/noble/stable/binary-amd64/Packages.
+  L'empreinte 9DC858229FC7DD38854AE2D88D81803C0EBFCD88 a été lue le même jour
+  par gpg --show-keys sur https://download.docker.com/linux/ubuntu/gpg.
+  Ubuntu 22.04 et Debian 12 : mêmes noms de paquets, versions A_VERIFIER
+  (le fichier Packages de noble ne les couvre pas).

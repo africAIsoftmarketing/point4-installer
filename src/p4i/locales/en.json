@@ -1,0 +1,8 @@
+{
+  "importe": "Prescription imported for {client} (intervention {id}).",
+  "avertissement": "Warning: {msg}",
+  "dry": "Dry run: no command was executed.",
+  "questions": "{n} grouped question(s) before execution.",
+  "lint_ok": "Recipes are valid.",
+  "oui_explicite": "Answer yes explicitly to run the proposed script."
+}

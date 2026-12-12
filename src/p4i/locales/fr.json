@@ -1,0 +1,8 @@
+{
+  "importe": "Ordonnance importée pour {client} (intervention {id}).",
+  "avertissement": "Avertissement : {msg}",
+  "dry": "Simulation : aucune commande n'a été exécutée.",
+  "questions": "{n} question(s) groupée(s) avant exécution.",
+  "lint_ok": "Recettes conformes.",
+  "oui_explicite": "Répondez explicitement oui pour exécuter le script proposé."
+}

@@ -1,0 +1,93 @@
+cle: restic
+nom: restic
+licence: BSD-2-Clause
+depot: restic/restic
+controles_point4:
+  - A_VERIFIER
+plateformes: [linux]
+version: "0.20.0"
+source:
+  type: github-release
+  url: https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_linux_amd64.bz2
+  url_arm64: https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_linux_arm64.bz2
+integrite:
+  type: sha256
+  valeur: 0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7
+  arm64: 1188daded239bccb5952a01d2ad33e77a0d3dc34f9d9fc1e7fdda618d44938ef
+telemetrie:
+  editeur: aucune
+  agent: desactivee
+prerequis:
+  os: [ubuntu-24.04, ubuntu-22.04, debian-12]
+  arch: [x64, arm64]
+  ram_mo: 128
+  disque_mo: 200
+  ports: []
+  recettes: []
+parametres:
+  - id: depot
+    question: Chemin ou URL du dépôt de sauvegarde restic
+    type: chemin
+    requis: true
+    defaut: ""
+secrets:
+  - id: mot_de_passe
+    longueur: 48
+    alphabet: urlsafe
+etapes:
+  - id: telecharger
+    description: Télécharger le binaire officiel amd64
+    argv:
+      - curl
+      - -fsSL
+      - -o
+      - /var/lib/p4i/cache/restic_0.20.0_linux_amd64.bz2
+      - https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_linux_amd64.bz2
+    elevation: true
+    risque: faible
+    delai: 600
+    telechargement: true
+    destination: /var/lib/p4i/cache/restic_0.20.0_linux_amd64.bz2
+    idempotence:
+      argv: ["test", "-f", "/usr/local/bin/restic"]
+    retour_arriere:
+      argv: ["rm", "-f", "/var/lib/p4i/cache/restic_0.20.0_linux_amd64.bz2"]
+  - id: sha256
+    description: Vérifier le SHA-256 publié dans SHA256SUMS
+    outil: verifier_sha256
+    elevation: false
+    risque: faible
+    delai: 30
+    destination: /var/lib/p4i/cache/restic_0.20.0_linux_amd64.bz2
+    sha256: 0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7
+    retour_arriere:
+      argv: ["rm", "-f", "/var/lib/p4i/cache/restic_0.20.0_linux_amd64.bz2"]
+  - id: decompresser
+    description: Décompresser l'archive vérifiée
+    argv: ["bunzip2", "-kf", "/var/lib/p4i/cache/restic_0.20.0_linux_amd64.bz2"]
+    elevation: true
+    risque: faible
+    delai: 60
+    retour_arriere:
+      argv: ["rm", "-f", "/var/lib/p4i/cache/restic_0.20.0_linux_amd64"]
+  - id: installer
+    description: Installer restic dans /usr/local/bin
+    argv: ["install", "-m", "0755", "/var/lib/p4i/cache/restic", "/usr/local/bin/restic"]
+    elevation: true
+    risque: faible
+    delai: 60
+    idempotence:
+      argv: ["test", "-x", "/usr/local/bin/restic"]
+    retour_arriere:
+      argv: ["rm", "-f", "/usr/local/bin/restic"]
+verifications:
+  - id: version
+    argv: ["restic", "version"]
+desinstallation:
+  question: true
+  argv: ["rm", "-f", "/usr/local/bin/restic"]
+note_remise: Le mot de passe du dépôt est dans la remise chiffrée. Sans lui, les sauvegardes sont illisibles. Le binaire arm64 a le SHA-256 1188daded239bccb5952a01d2ad33e77a0d3dc34f9d9fc1e7fdda618d44938ef (même fichier SHA256SUMS).
+commentaire_verification: >
+  SHA-256 lu le 2026-12-11 dans
+  https://github.com/restic/restic/releases/download/v0.20.0/SHA256SUMS
+  (étiquette v0.20.0 de l'API GitHub).

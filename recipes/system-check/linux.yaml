@@ -1,0 +1,43 @@
+cle: system-check
+nom: Constat système Linux
+licence: A_VERIFIER
+depot: point4/point4-installer
+controles_point4:
+  - A_VERIFIER
+plateformes: [linux]
+version: "1"
+source:
+  type: local
+  note: aucune installation
+integrite:
+  type: aucune-installation
+  valeur: constat-seulement
+telemetrie:
+  editeur: aucune
+  agent: desactivee
+prerequis:
+  os: [ubuntu-24.04, ubuntu-22.04, debian-12]
+  arch: [x64, arm64]
+  ram_mo: 0
+  disque_mo: 0
+  ports: []
+  recettes: []
+parametres: []
+secrets: []
+etapes:
+  - id: os
+    description: Lire l'identité du système, sans la modifier
+    argv: ["cat", "/etc/os-release"]
+    elevation: false
+    risque: faible
+    delai: 15
+    retour_arriere:
+      argv: []
+verifications:
+  - id: constat
+    description: Le résultat est un constat, jamais une correction.
+desinstallation:
+  question: false
+  argv: []
+note_remise: Aucun logiciel n'a été installé par ce constat.
+commentaire_verification: Commandes de lecture seule. Pas d'identifiant de paquet.
