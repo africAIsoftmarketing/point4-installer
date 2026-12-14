@@ -1,4 +1,0 @@
-Ce répertoire est un modèle de paquet Debian.
-dpkg-deb n'a pas été exécuté dans le bac à sable de développement.
-Sans la clé du propriétaire, le produit de construction doit rester accompagné
-de ce fichier. Ne pas retirer ce marqueur pour « faire propre ».

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Crée le compte non privilégié p4i et le groupe des opérateurs (B1, B3).
+# Le service n'est ni activé ni démarré : c'est un geste de l'opérateur (DEC-035).
+set -e
+if [ "$1" = "configure" ]; then
+  getent group p4i-operators >/dev/null || addgroup --system p4i-operators
+  getent passwd p4i >/dev/null || adduser --system --group --home /var/lib/p4i --no-create-home p4i
+  install -d -o p4i -g p4i -m 0750 /var/lib/p4i /var/cache/p4i
+  if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
+fi
+exit 0

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Prépare les dossiers de travail. Le LaunchDaemon est déposé mais pas chargé :
+# le compte _p4i et le chargement restent un geste de l'opérateur (DEC-035).
+set -e
+install -d -m 0750 /var/lib/p4i /var/cache/p4i
+exit 0

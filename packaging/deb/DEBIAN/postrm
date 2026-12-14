@@ -1,0 +1,14 @@
+#!/bin/sh
+# Retrait du paquet : arrête le service s'il tourne. Les données de
+# /var/lib/p4i (rapports, audit) ne sont effacées qu'avec « purge ».
+set -e
+if [ -d /run/systemd/system ]; then
+  systemctl stop p4i.service 2>/dev/null || true
+  systemctl daemon-reload || true
+fi
+if [ "$1" = "purge" ]; then
+  rm -rf /var/cache/p4i
+  getent passwd p4i >/dev/null && deluser --system p4i || true
+  getent group p4i-operators >/dev/null && delgroup --system p4i-operators || true
+fi
+exit 0

@@ -1,34 +1,39 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Modèle WiX. NON SIGNÉ.
-  Le certificat Authenticode est réservé au propriétaire (DEC-012).
-  Ne pas inventer de thumbprint. Laisser SignOutput vide.
-  Ce fichier n'a pas été compilé (candle/light ou wix) dans le bac à sable.
+  MSI de p4i, WiX v5 (DEC-032). Construit par .github/workflows/build.yml :
+    wix build packaging/windows/p4i.wxs -arch x64 -d Version=<x.y.z> -d Source=dist\p4i -o p4i.msi
+  NON SIGNÉ par défaut : signtool n'est appelé que si le certificat
+  Authenticode du propriétaire est fourni en secret CI (DEC-012).
+  UpgradeCode : identifiant fixe de la ligne de produits, à ne jamais changer,
+  sinon les mises à jour s'installeraient en parallèle (DEC-032).
+  Le service Windows (compte virtuel, M2) n'est pas encore enregistré par ce MSI.
 -->
-<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product
-    Id="*"
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
     Name="Point4 Installer"
-    Language="1036"
-    Version="0.2.0.0"
     Manufacturer="Point4"
-    UpgradeCode="A_VERIFIER-0000-0000-0000-000000000000">
-    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Description="PAQUET NON SIGNE" />
+    Version="$(var.Version)"
+    UpgradeCode="C23B536E-CEC4-4C35-91D7-79033BF8969C"
+    Language="1036"
+    Codepage="1252"
+    Scope="perMachine">
+    <SummaryInformation Description="Point4 Installer (p4i)" />
+    <MajorUpgrade DowngradeErrorMessage="Une version plus récente de Point4 Installer est déjà installée." />
     <MediaTemplate EmbedCab="yes" />
-    <Feature Id="ProductFeature" Title="p4i" Level="1">
-      <ComponentGroupRef Id="ProductComponents" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Point4Installer" />
+    </StandardDirectory>
+
+    <Feature Id="Principal" Title="p4i">
+      <ComponentGroupRef Id="Binaires" />
     </Feature>
-  </Product>
+  </Package>
+
   <Fragment>
-    <Directory Id="TARGETDIR" Name="SourceDir">
-      <Directory Id="ProgramFiles64Folder">
-        <Directory Id="INSTALLFOLDER" Name="Point4Installer" />
-      </Directory>
-    </Directory>
-  </Fragment>
-  <Fragment>
-    <ComponentGroup Id="ProductComponents" Directory="INSTALLFOLDER">
-      <!-- Les binaires PyInstaller ne sont pas produits ici. -->
+    <ComponentGroup Id="Binaires" Directory="INSTALLFOLDER">
+      <!-- Tout le dossier onedir de PyInstaller, sous-dossiers compris. -->
+      <Files Include="$(var.Source)\**" />
     </ComponentGroup>
   </Fragment>
 </Wix>

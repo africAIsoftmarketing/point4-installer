@@ -1,10 +1,12 @@
 Package: point4-installer
-Version: 0.2.0
+Version: 0.0.0
 Section: admin
 Priority: optional
-Architecture: all
+Architecture: amd64
+Depends: sudo, adduser
 Maintainer: Point4 <non-decide@point4.invalid>
 Description: Agent d'installation souverain Point4 (PAQUET NON SIGNÉ)
- Point4InstallerService. Aucune clé GPG du propriétaire n'est configurée.
- Ne pas publier ce paquet comme signé. DEC-011, DEC-026.
+ Point4InstallerService. Runtime Python embarqué (PyInstaller, DEC-031).
+ Aucune clé GPG du propriétaire n'est configurée par défaut : voir le
+ fichier .UNSIGNED livré à côté. DEC-011, DEC-026.
  La licence du logiciel n'est pas choisie.
