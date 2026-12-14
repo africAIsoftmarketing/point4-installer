@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import socket
+import sys
 import time
 from pathlib import Path
 
@@ -39,6 +40,15 @@ from p4i.signing import MinisignSecret, verify as verify_sig
 from p4i.untrusted import quarantaine as quarantaine_donnee
 
 EXEMPLE = ROOT / "examples" / "ordonnance-linux.json"
+
+# DEC-029 : ces vérifications dépendent du système. Elles sont sautées là où
+# l'API n'existe pas, jamais affaiblies.
+SANS_SOCKET_UNIX = pytest.mark.skipif(
+    sys.platform == "win32", reason="socket.AF_UNIX et os.getuid absents sous Windows (tube nommé, voir session.py)"
+)
+SANS_PEERCRED_LINUX = pytest.mark.skipif(
+    sys.platform == "darwin", reason="SO_PEERCRED est propre à Linux ; LOCAL_PEERCRED macOS non implémenté (A_VERIFIER)"
+)
 HASH_RESTIC = "0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7"
 
 
@@ -135,6 +145,18 @@ def test_audit_detecte_une_chaine_recalculee_sans_la_cle(tmp_path: Path):
     assert "signature" in msg
 
 
+def test_auth_regles_et_appairage():
+    assert not autorise(10, 20, {20, 21}, 1000)
+    assert autorise(10, 1000, set(), 1000)
+    assert autorise(10, 20, {1000}, 1000)
+    store = PairingStore()
+    code = store.emettre()
+    assert store.echanger(code, b"sel")
+    assert store.echanger(code, b"sel") is None
+
+
+@SANS_SOCKET_UNIX
+@SANS_PEERCRED_LINUX
 def test_auth_groupe_et_peercred(tmp_path: Path):
     assert not autorise(10, 20, {20, 21}, 1000)
     assert autorise(10, 1000, set(), 1000)
@@ -219,7 +241,7 @@ def test_pins_officiels_presents():
         "31.0.14",
     ):
         assert marque in texte
-    assert "| sh" not in (ROOT / "recipes/docker/linux.yaml").read_text()
+    assert "| sh" not in (ROOT / "recipes/docker/linux.yaml").read_text(encoding="utf-8")
 
 
 def test_lint_recettes():
@@ -448,7 +470,10 @@ def test_preflight_et_session(tmp_path: Path):
     sel, jeton = nouveau_jeton()
     assert jeton_valide(sel, jeton)
     preparer_socket_session(tmp_path / "session.sock")
-    assert oct((tmp_path / "session.sock").stat().st_mode & 0o777) == oct(0o600)
+    if sys.platform != "win32":
+        # Sous Windows, chmod ne règle que la lecture seule : l'isolement passe
+        # par l'ACL du tube nommé, vérifiée juste en dessous.
+        assert oct((tmp_path / "session.sock").stat().st_mode & 0o777) == oct(0o600)
     assert acl_tube_windows("S-1-5-21-1").startswith("D:")
     with pytest.raises(ValueError):
         acl_tube_windows("pas-un-sid")
@@ -503,3 +528,19 @@ def test_m5_justifie_le_navigateur():
     assert all(e.justification_navigateur for e in nav)
     assert any(e.si_recette == "authentik" for e in plan.etapes)
     assert any("occ" in " ".join(e.argv) for e in plan.etapes)
+
+
+def test_ressources_trois_emplacements(tmp_path: Path, monkeypatch):
+    from p4i import resources
+
+    assert resources._complet(resources.racine())
+    gele = tmp_path / "gele"
+    (gele / "recipes").mkdir(parents=True)
+    (gele / "schemas").mkdir()
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "_MEIPASS", str(gele), raising=False)
+    assert resources.racine() == gele
+    monkeypatch.setattr(resources, "_ICI", tmp_path / "x" / "y" / "p4i")
+    monkeypatch.setattr(sys, "frozen", False)
+    with pytest.raises(FileNotFoundError):
+        resources.racine()
