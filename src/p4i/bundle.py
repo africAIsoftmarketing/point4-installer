@@ -21,7 +21,7 @@ def creer(ordonnance: Path, dest: Path, cache: Path | None = None) -> Path:
     with tarfile.open(dest, "w:gz") as tar:
         tar.add(ordonnance, arcname="ordonnance.json")
         for path in sorted((ROOT / "recipes").glob("*/*.yaml")):
-            arc = str(path.relative_to(ROOT))
+            arc = path.relative_to(ROOT).as_posix()
             tar.add(path, arcname=arc)
             manifest["fichiers"].append({"chemin": arc, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
         if cache and cache.exists():

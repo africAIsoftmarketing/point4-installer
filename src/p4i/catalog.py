@@ -15,7 +15,7 @@ def build(out: Path, secret: MinisignSecret | None = None, version: int | None =
     secret = secret or _charger_ou_creer(out)
     recettes = []
     for path in sorted((ROOT / "recipes").glob("*/*.yaml")):
-        recettes.append({"chemin": str(path.relative_to(ROOT)), "sha256": sha256_file(path)})
+        recettes.append({"chemin": path.relative_to(ROOT).as_posix(), "sha256": sha256_file(path)})
     version_path = out / "version.txt"
     precedente = int(version_path.read_text()) if version_path.exists() else 0
     num = version if version is not None else precedente + 1

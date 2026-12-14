@@ -8,7 +8,9 @@ from pathlib import Path
 import jsonschema
 import yaml
 
-ROOT = Path(__file__).resolve().parents[2]
+from p4i.resources import racine
+
+ROOT = racine()
 SCHEMA_PATH = ROOT / "schemas" / "recette.schema.json"
 
 
