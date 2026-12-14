@@ -6,7 +6,7 @@ La licence du logiciel n'est pas choisie (décision réservée au propriétaire,
 
 ## État
 
-Le détail vérifié / non vérifié est dans [docs/PROGRESS.md](docs/PROGRESS.md). En bref : les tests unitaires Linux de ce bac à sable passent ; les installations Windows, macOS et Ubuntu vierge ne sont pas vérifiées ici. Les workflows sont dans `.github/workflows/` et n'ont pas été lancés.
+Le détail vérifié / non vérifié est dans [docs/PROGRESS.md](docs/PROGRESS.md). En bref : les tests unitaires Linux de ce bac à sable passent ; les installations Windows, macOS et Ubuntu vierge ne sont pas vérifiées ici. Les workflows sont dans `.github/workflows/` : `ci.yml` (tests), `build.yml` (installateurs) et `install-recettes.yml` (installations réelles, déclenchement manuel).
 
 ## Commandes
 

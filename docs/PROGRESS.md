@@ -1,8 +1,8 @@
 # Avancement
 
-Date de ce fichier : 2026-12-11. Branche de travail locale, étiquette finale `m7-done`.
+Date de ce fichier : 2026-12-14. Étiquettes `m1-code` à `m7-code` (DEC-033) : le code de chaque jalon est écrit, mais aucun critère de fin n'est encore vérifié en CI. Les `mN-done` seront posées jalon par jalon quand ce sera le cas.
 
-Rappel DEC-021 : le code a été écrit en une session continue, puis l'historique git a été découpé par jalon. **Seul l'arbre complet a été rejoué par pytest.** Les étiquettes `m1-done` à `m6-done` ne sont pas des checkouts retestés isolément.
+Rappel DEC-021 : le code a été écrit en une session continue, puis l'historique git a été découpé par jalon. **Seul l'arbre complet a été rejoué par pytest.** Les étiquettes `m1-code` à `m6-code` ne sont pas des checkouts retestés isolément.
 
 Environnement de la vérification : Python 3.10.22, venv `/tmp/p4venv` (ce bac à sable n'a pas de venv 3.12). La cible déclarée reste 3.12 (DEC-001). Les workflows GitHub n'ont pas été lancés.
 
@@ -107,3 +107,43 @@ Présents, non construits : unité systemd, sudoers, contrôle Debian, spec RPM,
 - WireGuard noble.
 - AnythingLLM.
 - Scénarios de revue F et G, s'ils existent ailleurs.
+
+
+## Session du 2026-12-14 : prêt pour le build GitHub
+
+Constat de départ (Python 3.13, Linux) : 41 tests verts, couverture 91 %, lint conforme, lint strict refusé comme prévu. Mais :
+- le CI échouait sous Windows et macOS (socket Unix, `os.getuid`, SO_PEERCRED, mode 0600) ;
+- un `pip install` non éditable plantait au premier appel (recettes, schémas et locales absents du wheel) ;
+- le spec PyInstaller ne produisait aucun exécutable (pas de `COLLECT`) et écrasait les recettes de même nom ;
+- aucun workflow ne construisait de paquet ;
+- `p4i-session` était déclaré sans fonction `main`.
+
+### Vérifié ici (Linux, Python 3.13)
+
+| Quoi | Commande | Résultat |
+|---|---|---|
+| Tests | `python -m pytest tests -q` | 43 verts |
+| Wheel installé hors du dépôt | `python -m build --wheel` puis `p4i recipes lint`, `import`, `plan --dry-run` dans un venv vierge | vert |
+| Gel PyInstaller | `pyinstaller --noconfirm packaging/pyinstaller/p4i.spec` | `dist/p4i/` avec `p4i`, `p4i-priv`, `p4i-service` |
+| Essai de l'exécutable gelé | `python packaging/smoke_test.py dist/p4i linux` | vert |
+| Paquet .deb | `packaging/deb/build.sh dist/p4i out` ; `dpkg -i` ; `p4i recipes lint` ; `sudo -l -U p4i` ; `dpkg -r` puis `--purge` | installé, compte `p4i` et sudoers valides (`visudo -c`), retrait propre |
+| Signature GPG | `packaging/sign.sh` avec une clé jetable | `.asc` produit et vérifié ; sans clé, `.UNSIGNED` |
+| Workflows | `actionlint .github/workflows/*.yml` | aucune erreur |
+
+### Non vérifié, CI à lancer
+
+- `ci.yml` sous `windows-latest` et `macos-latest`.
+- `build.yml` : MSI WiX v5 (le fichier `.wxs` n'a pas été compilé ici), `.pkg` macOS, installation et retrait sur les exécuteurs.
+- `.rpm` : `rpmbuild` absent ici, et construction réservée à la variable `P4I_LICENCE` (DEC-034).
+- Branches signées Authenticode, codesign et notarisation : jamais exécutées, faute de secrets (DEC-036).
+
+### Reprendre ici
+
+1. Pousser le dépôt sur GitHub et corriger ce que `ci.yml` et `build.yml` révèlent sous Windows et macOS.
+2. Ajouter une commande `p4i console` : la console M4 (`console.py`) n'a aucun point d'entrée.
+3. Ajouter la désinstallation des logiciels par recette : M2 et M3 l'exigent en CI, aucune commande ne l'offre.
+4. `uninstall-agent` : ajouter les cibles Windows (`ProgramData\p4i`, service) ; la liste actuelle est Linux et macOS.
+5. Enregistrer le service dans les paquets : service Windows sous compte virtuel (M2), compte `_p4i` macOS (M3).
+6. `p4i-session` : écrire le serveur (socket 0600 macOS et Linux, tube nommé Windows) et son point d'entrée.
+7. LOCAL_PEERCRED macOS (`A_VERIFIER`).
+8. Lancer `install-recettes.yml` (saisir `EXECUTER`) et archiver les exécutions.

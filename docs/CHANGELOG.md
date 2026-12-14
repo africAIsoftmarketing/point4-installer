@@ -1,5 +1,15 @@
 # Journal
 
+## Non publié — 2026-12-14
+
+- Tests sautés selon la plateforme là où l'API n'existe pas (DEC-029).
+- Recettes, schémas et locales inclus dans le wheel et dans l'exécutable gelé (DEC-030).
+- Gel PyInstaller onedir : `p4i`, `p4i-priv`, `p4i-service` (DEC-031).
+- Paquets `.deb` (construit et testé), MSI WiX v5, `.pkg`, `.rpm` sous condition de licence (DEC-032, DEC-034).
+- Workflow `build.yml` : construction, essai, installation et retrait sur les trois systèmes ; signature seulement avec les secrets du propriétaire (DEC-036).
+- Étiquettes `mN-done` renommées `mN-code` (DEC-033).
+- Retrait de la commande `p4i-session` déclarée sans point d'entrée (DEC-037).
+
 ## 0.2.0 — 2026-12-11
 
 Première implémentation des jalons M1 à M7 dans ce dépôt.
