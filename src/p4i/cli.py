@@ -17,7 +17,18 @@ def _flow(ns) -> Flow:
     return Flow(Path(ns.home))
 
 
+def _sorties_robustes() -> None:
+    """Sous Windows, une sortie redirigée est en cp1252 : un caractère hors
+    table ne doit pas faire échouer une commande (DEC-037)."""
+    for flux in (sys.stdout, sys.stderr):
+        try:
+            flux.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    _sorties_robustes()
     parser = argparse.ArgumentParser(prog="p4i")
     parser.add_argument("--home", default="var")
     parser.add_argument("--lang", default="fr")
