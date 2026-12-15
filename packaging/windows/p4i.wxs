@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   MSI de p4i, WiX v5 (DEC-032). Construit par .github/workflows/build.yml :
-    wix build packaging/windows/p4i.wxs -arch x64 -d Version=<x.y.z> -d Source=dist\p4i -o p4i.msi
+    wix build packaging/windows/p4i.wxs -arch x64 -d Version=<x.y.z> -d Source=<chemin ABSOLU de dist\p4i> -o p4i.msi
   NON SIGNÉ par défaut : signtool n'est appelé que si le certificat
   Authenticode du propriétaire est fourni en secret CI (DEC-012).
   UpgradeCode : identifiant fixe de la ligne de produits, à ne jamais changer,
@@ -32,7 +32,8 @@
 
   <Fragment>
     <ComponentGroup Id="Binaires" Directory="INSTALLFOLDER">
-      <!-- Tout le dossier onedir de PyInstaller, sous-dossiers compris. -->
+      <!-- Tout le dossier onedir de PyInstaller, sous-dossiers compris.
+           Source doit être absolu : un chemin relatif part du dossier de ce fichier. -->
       <Files Include="$(var.Source)\**" />
     </ComponentGroup>
   </Fragment>

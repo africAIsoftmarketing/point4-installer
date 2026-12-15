@@ -133,8 +133,15 @@ jobs:
           dotnet tool install --global wix --version $env:WIX_VERSION
           $version = python packaging\version.py
           New-Item -ItemType Directory -Force out | Out-Null
-          wix build packaging\windows\p4i.wxs -arch x64 -d "Version=$version" -d "Source=dist\p4i" -o "out\point4-installer-$version-x64.msi"
+          # Chemin absolu : WiX résout Files/@Include depuis le dossier du .wxs.
+          $source = (Resolve-Path dist\p4i).Path
+          $msi = "out\point4-installer-$version-x64.msi"
+          wix build packaging\windows\p4i.wxs -arch x64 -d "Version=$version" -d "Source=$source" -o $msi
           if ($LASTEXITCODE -ne 0) { throw "wix build a échoué" }
+          # Garde-fou : un MSI sans fichiers se construit sans erreur.
+          $taille = (Get-Item $msi).Length
+          if ($taille -lt 5MB) { throw "MSI suspect ($taille octets) : aucun fichier n'a été intégré" }
+          Write-Host "MSI : $taille octets"
       - name: Signature Authenticode du MSI ou marqueur NON SIGNÉ
         env:
           PFX_B64: ${{ secrets.P4I_WINDOWS_PFX_BASE64 }}
