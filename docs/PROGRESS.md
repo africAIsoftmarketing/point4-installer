@@ -130,16 +130,26 @@ Constat de départ (Python 3.13, Linux) : 41 tests verts, couverture 91 %, lint 
 | Signature GPG | `packaging/sign.sh` avec une clé jetable | `.asc` produit et vérifié ; sans clé, `.UNSIGNED` |
 | Workflows | `actionlint .github/workflows/*.yml` | aucune erreur |
 
-### Non vérifié, CI à lancer
+### Vérifié en CI GitHub Actions (dépôt africAIsoftmarketing/point4-installer, commit 388ec11)
 
-- `ci.yml` sous `windows-latest` et `macos-latest`.
-- `build.yml` : MSI WiX v5 (le fichier `.wxs` n'a pas été compilé ici), `.pkg` macOS, installation et retrait sur les exécuteurs.
-- `.rpm` : `rpmbuild` absent ici, et construction réservée à la variable `P4I_LICENCE` (DEC-034).
-- Branches signées Authenticode, codesign et notarisation : jamais exécutées, faute de secrets (DEC-036).
+| Workflow | ubuntu-24.04 | windows-latest | macos-latest (Apple Silicon) |
+|---|---|---|---|
+| `ci` (tests, couverture ≥ 80 %, lint) | vert | vert (couverture 88 %) | vert |
+| `build` : gel, essai de l'exécutable | vert | vert | vert |
+| `build` : paquet | `.deb` 47 Mo | MSI 39 Mo | `.pkg` 38 Mo |
+| `build` : installation, essai, retrait | vert (`apt-get install`, compte `p4i`, sudoers, `remove`) | vert (`msiexec /i`, essai depuis `C:\Program Files\Point4Installer`, `msiexec /x`, dossier vide) | vert (`installer -pkg`, `plutil`, essai, retrait) |
+
+Corrigé grâce à ces exécutions : `FakeFS` refusait les chemins POSIX sous Windows ; le MSI était construit vide parce que WiX résout `Files/@Include` depuis le dossier du `.wxs` (chemin absolu et garde-fou de taille ajoutés).
+
+Toujours non vérifié :
+- `.rpm` : non construit, en attente de la variable `P4I_LICENCE` (DEC-034).
+- Branches signées Authenticode, codesign, notarisation et GPG en CI : aucun secret fourni (DEC-036). Les trois paquets sortent avec un `.UNSIGNED`.
+- `install-recettes.yml` (installations réelles des logiciels) : pas encore lancé.
+- Les étiquettes `m1-code` à `m7-code` existent dans l'archive locale mais n'ont pas pu être poussées depuis la session de travail (refus du proxy).
 
 ### Reprendre ici
 
-1. Pousser le dépôt sur GitHub et corriger ce que `ci.yml` et `build.yml` révèlent sous Windows et macOS.
+1. Pousser les étiquettes `m1-code` à `m7-code` depuis un poste de l'équipe (`git push origin --tags`).
 2. Ajouter une commande `p4i console` : la console M4 (`console.py`) n'a aucun point d'entrée.
 3. Ajouter la désinstallation des logiciels par recette : M2 et M3 l'exigent en CI, aucune commande ne l'offre.
 4. `uninstall-agent` : ajouter les cibles Windows (`ProgramData\p4i`, service) ; la liste actuelle est Linux et macOS.
