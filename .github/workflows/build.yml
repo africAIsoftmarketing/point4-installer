@@ -163,7 +163,8 @@ jobs:
             # Le code 1603 est générique : la cause est juste avant « Return value 3 ».
             # msiexec écrit son journal en UTF-16 sans BOM.
             $lignes = Get-Content -Encoding Unicode "$env:RUNNER_TEMP\install.log"
-            $lignes | Where-Object { $_ -match 'Action start|Action ended|Return value|DEBUG|Error \d|Info \d|Message type|LaunchCondition|1: 2[0-9]{3} ' -and $_ -notmatch '1: 2205|1: 2228|1: 2731' } | Select-Object -Last 70
+            # Journal localisé (langue 1036) : on garde tout sauf le bruit.
+            $lignes | Where-Object { $_ -notmatch 'Property\(|1: 2205|1: 2228|1: 2731|1: 1402' -and $_.Trim() } | Select-Object -Last 120
             throw "msiexec /i : $($p.ExitCode)"
           }
           $cible = Join-Path $env:ProgramFiles 'Point4Installer'
