@@ -72,12 +72,16 @@ class FakeFS:
 
     def resolve(self, path: str) -> Path:
         raw = Path(path)
-        if raw.is_absolute():
-            rel = Path(*raw.parts[1:]) if raw.parts else Path(".")
+        # Sous Windows, « /var/lib/p4i » a une racine mais pas de lecteur :
+        # is_absolute() est faux. On retire donc toute ancre (racine, lecteur).
+        if raw.anchor:
+            rel = Path(*raw.parts[1:]) if len(raw.parts) > 1 else Path(".")
         else:
             rel = raw
-        dest = (self.root / rel).resolve()
-        if not str(dest).startswith(str(self.root.resolve())):
+        base = self.root.resolve()
+        dest = (base / rel).resolve()
+        # Comparaison par composants : « /fs-autre » n'est pas dans « /fs ».
+        if dest != base and base not in dest.parents:
             raise PermissionError(path)
         return dest
 

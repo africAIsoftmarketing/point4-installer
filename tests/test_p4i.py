@@ -544,3 +544,12 @@ def test_ressources_trois_emplacements(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(sys, "frozen", False)
     with pytest.raises(FileNotFoundError):
         resources.racine()
+
+
+def test_fakefs_reste_dans_sa_racine(tmp_path: Path):
+    fs = FakeFS(tmp_path / "fs")
+    assert fs.resolve("/var/lib/p4i/x").is_relative_to((tmp_path / "fs").resolve())
+    assert fs.resolve("etc/y") == (tmp_path / "fs" / "etc" / "y").resolve()
+    for evasion in ("../fs-voisin/z", "/../../etc/passwd"):
+        with pytest.raises(PermissionError):
+            fs.resolve(evasion)
