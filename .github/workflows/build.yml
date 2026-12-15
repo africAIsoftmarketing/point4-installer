@@ -159,13 +159,24 @@ jobs:
         run: |
           $msi = (Get-ChildItem "$env:GITHUB_WORKSPACE\out\*.msi").FullName
           $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /l*v `"$env:RUNNER_TEMP\install.log`"" -Wait -PassThru
-          if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\install.log" -Tail 60; throw "msiexec /i : $($p.ExitCode)" }
+          if ($p.ExitCode -ne 0) {
+            # Le code 1603 est générique : la cause est juste avant « Return value 3 ».
+            Select-String -Path "$env:RUNNER_TEMP\install.log" -Pattern 'Return value 3' -Context 40,2 | Select-Object -First 1 | ForEach-Object { $_.Context.PreContext; $_.Line }
+            throw "msiexec /i : $($p.ExitCode)"
+          }
           $cible = Join-Path $env:ProgramFiles 'Point4Installer'
           python "$env:GITHUB_WORKSPACE\packaging\smoke_test.py" $cible windows
           if ($LASTEXITCODE -ne 0) { throw "essai de l'installation échoué" }
           $p = Start-Process msiexec.exe -ArgumentList "/x `"$msi`" /qn" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "msiexec /x : $($p.ExitCode)" }
           if (Test-Path (Join-Path $cible 'p4i.exe')) { throw "p4i.exe reste après désinstallation" }
+      - name: Journal d'installation MSI
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: msi-install-log
+          path: ${{ runner.temp }}/install.log
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: p4i-windows
