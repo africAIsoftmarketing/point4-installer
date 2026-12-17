@@ -20,6 +20,11 @@ on:
     branches: [main]
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Créer le brouillon de release GitHub avec les paquets (DEC-045)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -278,3 +283,54 @@ jobs:
           name: p4i-macos
           path: out/
           if-no-files-found: error
+
+  release:
+    name: Brouillon de release
+    # Seulement à la demande (ou sur une étiquette v*), après les trois constructions.
+    if: inputs.release || startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: p4i-*
+          path: paquets
+          merge-multiple: true
+      - name: Empreintes et notes
+        run: |
+          version=$(python3 packaging/version.py)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          cd paquets
+          sha256sum -- *.deb *.msi *.pkg $(ls *.rpm 2>/dev/null) > SHA256SUMS
+          cat SHA256SUMS
+          cd ..
+          {
+            echo "Point4 Installer $version : préversion **non signée**."
+            echo
+            echo "Aucun certificat du propriétaire n'est configuré : chaque paquet est accompagné d'un fichier \`.UNSIGNED\`."
+            echo "Windows SmartScreen et macOS Gatekeeper afficheront un avertissement. Ne pas diffuser à des clients avant la signature (DEC-012, DEC-013, DEC-036)."
+            echo "Le .rpm n'est pas fourni tant que la licence n'est pas choisie (DEC-034)."
+            echo
+            echo "Vérifier un paquet : \`sha256sum -c SHA256SUMS --ignore-missing\`."
+            echo
+            sed -n '/^## Non publié — 2026-12-17/,/^## Non publié — 2026-12-14/p' docs/CHANGELOG.md | sed '$d'
+            echo
+            echo "Construit par le workflow build, commit $GITHUB_SHA."
+          } > notes.md
+          cat notes.md
+      - name: Brouillon de release v${{ env.VERSION }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "::error::La release v$VERSION existe déjà : augmentez la version dans pyproject.toml."
+            exit 1
+          fi
+          gh release create "v$VERSION" paquets/* \
+            --draft --prerelease --target "$GITHUB_SHA" \
+            --title "Point4 Installer $VERSION (préversion non signée)" \
+            --notes-file notes.md
+          gh release view "v$VERSION" --json assets --jq '.assets[].name'
