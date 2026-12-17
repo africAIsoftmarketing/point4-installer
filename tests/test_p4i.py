@@ -406,13 +406,14 @@ def test_console_securite(tmp_path: Path):
     client = TestClient(app)
     sante = client.get("/sante")
     assert sante.status_code == 200
-    assert "default-src 'self'" in sante.headers["content-security-policy"]
+    csp = sante.headers["content-security-policy"]
+    assert "default-src 'none'" in csp and "unsafe-inline" not in csp
     assert sante.headers["x-frame-options"] == "DENY"
     assert client.post("/plan", data={"csrf": "x"}).status_code == 401
     entree = client.post("/pair", data={"code": app.state.code}, follow_redirects=False)
     assert entree.status_code == 303
     client.cookies.update(entree.cookies)
-    assert "Session active" in client.get("/").text
+    assert "Charger l’ordonnance" in client.get("/").text
     assert client.post("/plan", data={"csrf": "mauvais"}).status_code == 403
     sid = client.cookies.get("p4i")
     jeton = app.state.sessions[sid]["csrf"]
