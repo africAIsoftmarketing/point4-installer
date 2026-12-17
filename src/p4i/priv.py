@@ -64,12 +64,20 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="p4i-priv")
     parser.add_argument("action", choices=["run"])
     parser.add_argument("--request", required=True)
+    parser.add_argument(
+        "--resultat",
+        default="",
+        help="Fichier JSON où écrire code, stdout, stderr (élévation UAC ou osascript, sans console capturable).",
+    )
     ns = parser.parse_args(argv)
     data = json.loads(open(ns.request, encoding="utf-8").read())
     req = PrivRequest(**data)
     from p4i.runner import SubprocessRunner
 
     result = executer(req, SubprocessRunner())
+    if ns.resultat:
+        with open(ns.resultat, "w", encoding="utf-8") as f:
+            json.dump({"code": result.code, "stdout": result.stdout, "stderr": result.stderr}, f, ensure_ascii=False)
     sys.stderr.write(result.stderr or "")
     sys.stdout.write(result.stdout or "")
     return result.code

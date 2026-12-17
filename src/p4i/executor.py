@@ -41,7 +41,12 @@ def appliquer(
     approuver_plan: bool,
     dry_run: bool = False,
     sel_approbation: str = "p4i-approval",
+    elevateur=None,
+    progression=None,
 ) -> ApplyResult:
+    """`elevateur` : transport vers p4i-priv (p4i.elevation.ElevationLocale).
+    Sans lui, p4i-priv est évalué dans le processus (tests, CLI déjà élevé).
+    `progression(etape_id, statut)` : rappel facultatif pour la console."""
     redacteur = Redactor(secrets=list(secrets.values()), noms=[])
     # Une question bloquante sans réponse arrête tout, avant toute étape.
     for q in plan.questions:
@@ -106,7 +111,12 @@ def appliquer(
         if etape.outil == "verifier_sha256":
             import hashlib
 
-            digest = hashlib.sha256(fs.read_bytes(etape.destination or "")).hexdigest()
+            try:
+                digest = hashlib.sha256(fs.read_bytes(etape.destination or "")).hexdigest()
+            except OSError as exc:
+                audit.append("rejet", {"etape": etape.id, "raison": "fichier à vérifier absent", "detail": str(exc)[:200]})
+                state.set_etape(intervention, etape.id, "echec", "fichier téléchargé absent")
+                return ApplyResult("echec", f"fichier téléchargé absent : {etape.destination}", etape.id)
             if digest != (etape.sha256 or ""):
                 audit.append("rejet", {"etape": etape.id, "raison": "hachage incorrect", "calcule": digest})
                 state.set_etape(intervention, etape.id, "echec", "hachage incorrect")
@@ -145,6 +155,8 @@ def appliquer(
             return ApplyResult("echec", f"liste noire : {listed.raison}", etape.id)
 
         state.set_etape(intervention, etape.id, "en_cours", "")
+        if progression:
+            progression(etape.id, "en_cours")
         audit.checkpoint(etape.id)
         jeton = jeton_attendu(etape.id, argv, sel_approbation) if approuver_plan or etape.question_id else None
         if jeton:
@@ -152,7 +164,11 @@ def appliquer(
         try:
             if etape.elevation:
                 req = PrivRequest(etape=etape.id, argv=argv, approbation=jeton)
-                result = priv_executer(req, runner)
+                if elevateur is not None:
+                    audit.append("elevation", {"etape": etape.id, "mode": "par_etape"})
+                    result = elevateur.executer(req, etape.delai)
+                else:
+                    result = priv_executer(req, runner)
             else:
                 result = runner.run(argv, timeout=etape.delai)
         except RebootInterrupt:
