@@ -70,9 +70,15 @@ Le cahier liste des outils (`shell.run`, `pkg.install`, `docker.compose`, `brows
 
 Les autres noms d'outils du cahier ne sont pas des classes séparées : une recette qui en aurait besoin doit passer par un `argv` explicite, revu par la liste noire.
 
-## Console (DEC-004)
+## Console et assistant de l'évaluateur (DEC-004, DEC-043)
 
-FastAPI, `docs_url`, `redoc_url` et `openapi_url` désactivés. En-têtes : CSP stricte, `nosniff`, `DENY`, `no-referrer`, `no-store`. Session HMAC, code d'appairage à usage unique, jeton CSRF, inactivité 15 minutes. `assert_bind_host` n'accepte que `127.0.0.1`, `::1`, et l'adresse `wg-p4i` configurée. `0.0.0.0` est refusé. Aucune ressource externe.
+FastAPI, `docs_url`, `redoc_url` et `openapi_url` désactivés. `assert_bind_host` n'accepte que `127.0.0.1`, `::1` et l'adresse `wg-p4i` configurée ; `0.0.0.0` est refusé. En-têtes : CSP `default-src 'none'` sans script ni style en ligne, `nosniff`, `DENY`, `no-referrer`, `no-store`. Appairage à usage unique, cookie HttpOnly SameSite=Strict, jeton CSRF sur chaque POST, inactivité 15 minutes. Aucune ressource externe. Toute valeur affichée est échappée ; le script de suivi n'insère que du texte.
+
+`p4i assistant` (raccourci « Point4 ») dépose l'empreinte d'un code neuf dans le dossier de travail (0600), démarre la console et ouvre `/entrer?code=…`. `p4i console` sert l'opérateur distant (code affiché dans le terminal). Parcours : ordonnance → vérification (approbation en bloc, logiciels décochables) → questions groupées (plan calculé avec l'inventaire réel) → installation en arrière-plan avec suivi en direct → rapport et remise des secrets → désinstallation ou retrait de l'agent. Un seul écrivain à la fois : les actions sont bloquées pendant une installation, pour ne pas fourcher la chaîne d'audit.
+
+## Élévation (B1, DEC-040)
+
+La console et le CLI tournent avec les droits de la personne connectée. Chaque étape `elevation: true` lance `p4i-priv` élevé pour elle seule (UAC, `sudo -n`, `pkexec` ou `osascript`), avec une requête et un fichier de résultat dans un dossier temporaire. p4i-priv revérifie liste noire et jeton. Rien n'est conservé entre deux étapes.
 
 ## Modèle (M6)
 

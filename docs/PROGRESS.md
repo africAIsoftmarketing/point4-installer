@@ -147,13 +147,41 @@ Toujours non vérifié :
 - `install-recettes.yml` (installations réelles des logiciels) : pas encore lancé.
 - Les étiquettes `m1-code` à `m7-code` existent dans l'archive locale mais n'ont pas pu être poussées depuis la session de travail (refus du proxy).
 
+## Session du 2026-12-17 : assistant de l'évaluateur et quatre manques
+
+Demande du propriétaire : une interface graphique simple pour l'évaluateur Point4, qui n'est pas informaticien, qui couvre charger l'ordonnance, lancer l'installation, remettre le rapport, désinstaller et retirer l'agent. Forme : page dans le navigateur. Élévation : par logiciel, jamais conservée (choix du propriétaire, DEC-040).
+
+Défauts trouvés en chemin et corrigés :
+- `p4i apply` écrivait les fichiers des recettes dans un faux système de fichiers, même hors simulation : une vraie installation de Vaultwarden aurait échoué (DEC-038).
+- p4i-priv était évalué dans le même processus : aucune élévation réelle (DEC-040).
+- Un fichier téléchargé absent faisait planter l'exécuteur au lieu d'un échec propre.
+- La console laissait croire qu'une commande hors recette était « enregistrée pour exécution » et insérait le script sans échappement.
+- Le conflit de port n'était détecté qu'à l'installation (inventaire ignoré) et proposait « choisir un autre port », que rien n'applique (DEC-044).
+
+### Vérifié ici (Linux, Python 3.13)
+
+| Quoi | Commande | Résultat |
+|---|---|---|
+| Tests | `python -m pytest tests -q` | tous verts ; couverture console 80 %, flow 94 %, executor 92 % |
+| Parcours complet de l'assistant | `tests/test_console.py::test_parcours_complet` | import → approbation → questions → installation → rapport → remise → désinstallation → retrait, chaîne d'audit valide |
+| Sécurité de la console | `tests/test_console.py` | 401 sans session, 403 sans CSRF, code à usage unique et expiré, échappement, CSP sans `unsafe-inline` |
+| Navigateur réel | Chrome piloté par Playwright, 6 étapes, bureau et mobile 390 px | aucune erreur JavaScript ; captures dans `docs/images/` |
+| Exécutable gelé | `python packaging/smoke_test.py dist/p4i linux` | la console démarre, sert ses fichiers statiques, exige l'appairage |
+| Paquet .deb | `packaging/deb/build.sh` | contient `console_static/` et `point4-assistant.desktop` |
+
+### Non vérifié, CI à lancer
+
+- Raccourcis du MSI (menu Démarrer, bureau), `Point4 Assistant.app` et `desktop-file-validate` : vérifiés par `build.yml` à son prochain passage.
+- Invite UAC réelle sous Windows (`ShellExecuteEx runas`) et `osascript` sous macOS : jamais exécutés avec une personne devant l'écran. Le test `test_elevation_sudo_reelle_si_disponible` fait un vrai aller-retour `sudo -n` sur les exécuteurs Linux et macOS.
+- Désinstallation réelle des logiciels : `packaging/ci_desinstaller.py` dans `install-recettes.yml`, à lancer à la main.
+
 ### Reprendre ici
 
 1. Pousser les étiquettes `m1-code` à `m7-code` depuis un poste de l'équipe (`git push origin --tags`).
-2. Ajouter une commande `p4i console` : la console M4 (`console.py`) n'a aucun point d'entrée.
-3. Ajouter la désinstallation des logiciels par recette : M2 et M3 l'exigent en CI, aucune commande ne l'offre.
-4. `uninstall-agent` : ajouter les cibles Windows (`ProgramData\p4i`, service) ; la liste actuelle est Linux et macOS.
-5. Enregistrer le service dans les paquets : service Windows sous compte virtuel (M2), compte `_p4i` macOS (M3).
+2. Fait le 2026-12-17 : `p4i console`, `p4i assistant`, `p4i uninstall`, `p4i logiciels`, cibles Windows du retrait de l'agent, raccourcis dans les paquets.
+3. Service : `p4i-service` ne fait qu'un constat de reprise puis s'arrête ; ce n'est pas un démon. L'enregistrer comme service Windows ou LaunchDaemon chargé n'a pas de sens avant qu'il ait une boucle. Pour l'évaluateur, l'assistant le remplace.
+4. Rapport client : le rapport HTML reste sommaire (« moteur : True ») ; le réécrire en langage simple, avec les notes de remise des recettes.
+5. Traduction anglaise de l'assistant (DEC-043).
 6. `p4i-session` : écrire le serveur (socket 0600 macOS et Linux, tube nommé Windows) et son point d'entrée.
 7. LOCAL_PEERCRED macOS (`A_VERIFIER`).
 8. Lancer `install-recettes.yml` (saisir `EXECUTER`) et archiver les exécutions.

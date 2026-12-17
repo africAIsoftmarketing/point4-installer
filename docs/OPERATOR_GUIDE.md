@@ -101,7 +101,11 @@ Sans `--appliquer`, la commande liste ce qui serait retiré. Elle vise l'unité 
 
 `--root /` sur une machine réelle efface ces chemins s'ils existent. Ne le lancez pas pour essayer.
 
-## 8. Console locale
+## 8. Console locale et assistant
+
+Pour un évaluateur qui n'est pas informaticien : `docs/GUIDE_EVALUATEUR.md` (raccourci « Point4 », six étapes). Pour l'opérateur distant : `p4i console --wg-ip <IP wg-p4i>` affiche un code d'appairage à usage unique.
+
+### Détails (ancienne section)
 
 ```bash
 python -m p4i.console

@@ -1,5 +1,15 @@
 # Journal
 
+## Non publié — 2026-12-17
+
+- Assistant de l'évaluateur dans le navigateur, en six étapes, avec raccourci « Point4 » dans chaque paquet (DEC-043, `docs/GUIDE_EVALUATEUR.md`).
+- Élévation par étape via p4i-priv : UAC, sudo, pkexec, osascript (DEC-040).
+- `p4i uninstall` et `p4i logiciels` : désinstallation tirée des recettes, nom retapé (DEC-041).
+- `p4i uninstall-agent` par système, Windows compris (DEC-039).
+- Correctif : les fichiers des recettes sont écrits sur le vrai système (DEC-038).
+- Correctif : un téléchargement absent donne un échec propre.
+- Question de port occupé honnête et posée dès l'étape des questions (DEC-044).
+
 ## Non publié — 2026-12-14
 
 - Tests sautés selon la plateforme là où l'API n'existe pas (DEC-029).
