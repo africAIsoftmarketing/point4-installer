@@ -32,6 +32,38 @@ def _texte(octets: bytes) -> str:
         return octets.decode("cp1252", errors="replace")
 
 
+def essai_assistant(p4i: Path, home: Path) -> None:
+    """La console démarre, sert ses fichiers statiques et demande l'appairage."""
+    import time
+    import urllib.request
+
+    port = 8799
+    proc = subprocess.Popen([str(p4i), "--home", str(home), "assistant", "--port", str(port), "--sans-navigateur"],
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    try:
+        for _ in range(120):
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/sante", timeout=1) as r:
+                    if b"p4i-console" in r.read():
+                        break
+            except OSError:
+                time.sleep(0.5)
+        else:
+            raise SystemExit("échec : la console de l'assistant n'a pas démarré")
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/static/style.css", timeout=5) as r:
+            assert b"--pin" in r.read(), "feuille de style absente de l'exécutable gelé"
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as r:
+            assert "Appairage" in r.read().decode("utf-8")
+        assert list((home / "appairage").iterdir()), "aucun code d'appairage déposé"
+        print("assistant : console démarrée, fichiers statiques servis, appairage exigé")
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+
+
 def main() -> int:
     dossier, plateforme = Path(sys.argv[1]), sys.argv[2]
     ext = ".exe" if sys.platform == "win32" else ""
@@ -44,6 +76,7 @@ def main() -> int:
         lancer(dossier / f"p4i-service{ext}", "--home", home, "--once")
         lancer(dossier / f"p4i-priv{ext}", "--help")
         lancer(p4i, "catalog", "build", "--out", str(Path(home) / "catalogue"))
+        essai_assistant(p4i, Path(home) / "assistant")
     print("essai rapide : OK")
     return 0
 

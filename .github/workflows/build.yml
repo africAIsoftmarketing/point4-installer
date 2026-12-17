@@ -81,8 +81,9 @@ jobs:
       - name: Installation, essai et retrait du .deb
         working-directory: ${{ runner.temp }}
         run: |
-          sudo apt-get install -y -q "$GITHUB_WORKSPACE"/out/*.deb
+          sudo apt-get install -y -q "$GITHUB_WORKSPACE"/out/*.deb desktop-file-utils
           getent passwd p4i
+          desktop-file-validate /usr/share/applications/point4-assistant.desktop
           sudo -l -U p4i | grep -q '/usr/bin/p4i-priv'
           python3 "$GITHUB_WORKSPACE/packaging/smoke_test.py" /usr/bin linux
           sudo apt-get remove -y -q point4-installer
@@ -175,11 +176,18 @@ jobs:
             throw "msiexec /i : $($p.ExitCode)"
           }
           $cible = Join-Path $env:ProgramFiles 'Point4Installer'
+          $menu = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Point4'
+          $bureau = Join-Path $env:PUBLIC 'Desktop\Point4.lnk'
+          if (-not (Get-ChildItem $menu -Filter *.lnk)) { throw "raccourci du menu Démarrer absent" }
+          if (-not (Test-Path $bureau)) { throw "raccourci du bureau absent" }
+          $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Get-ChildItem $menu -Filter *.lnk)[0].FullName)
+          if ($lnk.Arguments -ne 'assistant' -or -not $lnk.TargetPath.EndsWith('p4i.exe')) { throw "raccourci mal formé : $($lnk.TargetPath) $($lnk.Arguments)" }
           python "$env:GITHUB_WORKSPACE\packaging\smoke_test.py" $cible windows
           if ($LASTEXITCODE -ne 0) { throw "essai de l'installation échoué" }
           $p = Start-Process msiexec.exe -ArgumentList "/x `"$msi`" /qn" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "msiexec /x : $($p.ExitCode)" }
           if (Test-Path (Join-Path $cible 'p4i.exe')) { throw "p4i.exe reste après désinstallation" }
+          if ((Test-Path $menu) -or (Test-Path $bureau)) { throw "raccourcis restés après désinstallation" }
       - name: Journal d'installation MSI
         if: always()
         uses: actions/upload-artifact@v4
@@ -258,8 +266,10 @@ jobs:
         run: |
           sudo installer -pkg "$GITHUB_WORKSPACE"/out/*.pkg -target /
           plutil -lint /Library/LaunchDaemons/ca.point4.p4i-service.plist
+          plutil -lint "/Applications/Point4 Assistant.app/Contents/Info.plist"
+          test -x "/Applications/Point4 Assistant.app/Contents/MacOS/point4-assistant"
           python "$GITHUB_WORKSPACE/packaging/smoke_test.py" /usr/local/bin macos
-          sudo rm -rf /usr/local/point4-installer /Library/LaunchDaemons/ca.point4.p4i-service.plist
+          sudo rm -rf /usr/local/point4-installer /Library/LaunchDaemons/ca.point4.p4i-service.plist "/Applications/Point4 Assistant.app"
           for b in p4i p4i-priv p4i-service; do sudo rm -f "/usr/local/bin/$b"; done
           sudo pkgutil --forget ca.point4.p4i
           test ! -e /usr/local/bin/p4i

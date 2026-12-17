@@ -12,6 +12,7 @@ ICI = SPECPATH
 
 datas = [
     (os.path.join(DEPOT, 'src', 'p4i', 'locales'), os.path.join('p4i', 'locales')),
+    (os.path.join(DEPOT, 'src', 'p4i', 'console_static'), os.path.join('p4i', 'console_static')),
     (os.path.join(DEPOT, 'schemas'), 'schemas'),
     # Dossier entier : la hiérarchie recipes/<logiciel>/<plateforme>.yaml est conservée.
     (os.path.join(DEPOT, 'recipes'), 'recipes'),

@@ -34,6 +34,8 @@ jobs:
           python -m p4i --home "$RUNNER_TEMP/p4i" apply --plateforme linux --approuver-plan
       - name: Seconde exécution (idempotence)
         run: python -m p4i --home "$RUNNER_TEMP/p4i" apply --plateforme linux --approuver-plan
+      - name: Désinstallation de chaque logiciel
+        run: python packaging/ci_desinstaller.py "$RUNNER_TEMP/p4i" linux
       - name: Retrait de l'agent seulement
         run: python -m p4i --home "$RUNNER_TEMP/p4i" uninstall-agent
 
@@ -58,11 +60,12 @@ jobs:
       - name: Seconde exécution (idempotence)
         shell: pwsh
         run: python -m p4i --home "$env:RUNNER_TEMP\p4i" apply --plateforme windows --approuver-plan
+      - name: Désinstallation de chaque logiciel
+        shell: pwsh
+        run: python packaging/ci_desinstaller.py "$env:RUNNER_TEMP\p4i" windows
       - name: Retrait de l'agent seulement
         shell: pwsh
         run: python -m p4i --home "$env:RUNNER_TEMP\p4i" uninstall-agent
-      # Désinstallation des logiciels de chaque recette : aucune commande p4i
-      # ne l'offre encore (voir docs/PROGRESS.md, « reprendre ici »).
 
   macos:
     name: macOS recettes
@@ -82,5 +85,7 @@ jobs:
         run: python -m p4i --home "$RUNNER_TEMP/p4i" apply --plateforme macos --approuver-plan
       - name: Seconde exécution (idempotence)
         run: python -m p4i --home "$RUNNER_TEMP/p4i" apply --plateforme macos --approuver-plan
+      - name: Désinstallation de chaque logiciel
+        run: python packaging/ci_desinstaller.py "$RUNNER_TEMP/p4i" macos
       - name: Retrait de l'agent seulement
         run: python -m p4i --home "$RUNNER_TEMP/p4i" uninstall-agent

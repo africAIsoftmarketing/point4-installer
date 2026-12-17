@@ -37,6 +37,7 @@ for b in p4i p4i-priv p4i-service; do
   ln -s /opt/point4-installer/$b %{buildroot}%{_bindir}/$b
 done
 install -m 0644 %{p4i_depot}/packaging/linux/p4i.service %{buildroot}%{_unitdir}/p4i.service
+install -D -m 0644 %{p4i_depot}/packaging/linux/point4-assistant.desktop %{buildroot}%{_datadir}/applications/point4-assistant.desktop
 install -m 0440 %{p4i_depot}/packaging/linux/sudoers-p4i %{buildroot}%{_sysconfdir}/sudoers.d/p4i
 
 %pre
@@ -51,6 +52,7 @@ exit 0
 %{_bindir}/p4i-priv
 %{_bindir}/p4i-service
 %{_unitdir}/p4i.service
+%{_datadir}/applications/point4-assistant.desktop
 %config(noreplace) %attr(0440,root,root) %{_sysconfdir}/sudoers.d/p4i
 %dir %attr(0750,p4i,p4i) /var/lib/p4i
 %dir %attr(0750,p4i,p4i) /var/cache/p4i

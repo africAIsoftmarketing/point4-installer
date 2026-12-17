@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Point4 Assistant
+Name[fr]=Point4 – Assistant d’installation
+Comment=Install the software prescribed by Point4
+Comment[fr]=Installer les logiciels prescrits par Point4
+Exec=/opt/point4-installer/p4i assistant
+Terminal=true
+Categories=System;Settings;
+Icon=system-software-install

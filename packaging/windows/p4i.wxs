@@ -24,10 +24,29 @@
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="Point4Installer" />
     </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="MENUPOINT4" Name="Point4" />
+    </StandardDirectory>
+    <StandardDirectory Id="DesktopFolder" />
 
     <Feature Id="Principal" Title="p4i">
       <ComponentGroupRef Id="Binaires" />
+      <ComponentRef Id="Raccourcis" />
     </Feature>
+
+    <!-- Raccourcis de l'assistant de l'évaluateur (DEC-043) : « p4i.exe assistant ».
+         L'assistant tourne sans droits d'administrateur ; l'élévation est
+         demandée par logiciel (DEC-040). -->
+    <Component Id="Raccourcis" Directory="MENUPOINT4" Guid="6858849A-8189-4DA5-971B-BC5A79825740">
+      <Shortcut Id="RaccourciMenu" Name="Point4 - Assistant d’installation"
+                Description="Installer les logiciels prescrits par Point4"
+                Target="[INSTALLFOLDER]p4i.exe" Arguments="assistant" WorkingDirectory="INSTALLFOLDER" />
+      <Shortcut Id="RaccourciBureau" Directory="DesktopFolder" Name="Point4"
+                Description="Assistant d’installation Point4"
+                Target="[INSTALLFOLDER]p4i.exe" Arguments="assistant" WorkingDirectory="INSTALLFOLDER" />
+      <RemoveFolder Id="RetirerMenuPoint4" On="uninstall" />
+      <RegistryValue Root="HKLM" Key="Software\Point4\Installer" Name="raccourcis" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
   </Package>
 
   <Fragment>

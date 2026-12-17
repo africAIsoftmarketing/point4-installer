@@ -1,0 +1,4 @@
+#!/bin/sh
+# Ouvre l'assistant de l'évaluateur dans le navigateur (DEC-043).
+# Sans droits d'administrateur : Homebrew installe pour la personne connectée.
+exec /usr/local/point4-installer/p4i assistant >>"$HOME/Library/Logs/point4-assistant.log" 2>&1

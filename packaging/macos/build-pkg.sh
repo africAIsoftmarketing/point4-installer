@@ -18,6 +18,12 @@ for b in p4i p4i-priv p4i-service; do
   ln -s "/usr/local/point4-installer/$b" "$stage/usr/local/bin/$b"
 done
 cp "$ici/ca.point4.p4i-service.plist" "$stage/Library/LaunchDaemons/"
+# Application « Point4 Assistant » : lance l'assistant de l'évaluateur (DEC-043).
+app="$stage/Applications/Point4 Assistant.app/Contents"
+mkdir -p "$app/MacOS"
+sed -e "s|<string>0.0.0</string>|<string>$version</string>|g" "$ici/app/Info.plist" > "$app/Info.plist"
+install -m 0755 "$ici/app/point4-assistant" "$app/MacOS/point4-assistant"
+plutil -lint "$app/Info.plist"
 chmod 0644 "$stage/Library/LaunchDaemons/ca.point4.p4i-service.plist"
 plutil -lint "$stage/Library/LaunchDaemons/ca.point4.p4i-service.plist"
 

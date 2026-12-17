@@ -19,6 +19,7 @@ for b in p4i p4i-priv p4i-service; do
   ln -s "/opt/point4-installer/$b" "$stage/usr/bin/$b"
 done
 install -m 0644 "$depot/packaging/linux/p4i.service" "$stage/lib/systemd/system/p4i.service"
+install -D -m 0644 "$depot/packaging/linux/point4-assistant.desktop" "$stage/usr/share/applications/point4-assistant.desktop"
 install -m 0440 "$depot/packaging/linux/sudoers-p4i" "$stage/etc/sudoers.d/p4i"
 # Un sudoers invalide casserait sudo sur la machine du client.
 visudo -cf "$stage/etc/sudoers.d/p4i"
