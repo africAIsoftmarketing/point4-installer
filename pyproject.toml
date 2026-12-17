@@ -40,7 +40,7 @@ packages = ["p4i", "p4i._data", "p4i._data.recipes", "p4i._data.schemas"]
 "p4i._data.schemas" = "schemas"
 
 [tool.setuptools.package-data]
-"p4i" = ["locales/*.json"]
+"p4i" = ["locales/*.json", "console_static/*"]
 "p4i._data.recipes" = ["*/*.yaml"]
 "p4i._data.schemas" = ["*.json"]
 

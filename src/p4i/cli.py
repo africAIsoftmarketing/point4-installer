@@ -10,7 +10,7 @@ from pathlib import Path
 from p4i.audit import verify
 from p4i.flow import Flow
 from p4i.i18n import t
-from p4i.runner import FakeFS, SubprocessRunner
+from p4i.runner import FakeFS, RealFS, SubprocessRunner
 
 
 def _flow(ns) -> Flow:
@@ -46,6 +46,35 @@ def main(argv: list[str] | None = None) -> int:
     p_apply.add_argument("--reponses", default="")
     p_apply.add_argument("--approuver-plan", action="store_true")
     p_apply.add_argument("--dry-run", action="store_true")
+    p_apply.add_argument(
+        "--racine-fs",
+        default="",
+        help="Bac à sable : écrit les fichiers des recettes sous ce dossier au lieu du vrai système (tests).",
+    )
+    p_apply.add_argument(
+        "--sans-elevation",
+        action="store_true",
+        help="Évalue p4i-priv dans ce processus, sans invite (processus déjà administrateur, tests).",
+    )
+    p_apply.add_argument("--exclure", action="append", default=[], help="Clé d'outil à ne pas installer (répétable).")
+
+    p_logi = sub.add_parser("logiciels", help="Logiciels de l'ordonnance et leur état.")
+    p_logi.add_argument("--plateforme", default="linux")
+
+    p_des = sub.add_parser("uninstall", help="Désinstaller un logiciel du client (approbation renforcée).")
+    p_des.add_argument("--logiciel", required=True)
+    p_des.add_argument("--plateforme", default="linux")
+    p_des.add_argument("--confirmer", default="", help="Nom du logiciel retapé exactement. Sans lui : aperçu seulement.")
+
+    p_cons = sub.add_parser("console", help="Console web sur 127.0.0.1 (ou l'IP wg-p4i).")
+    p_cons.add_argument("--hote", default="127.0.0.1")
+    p_cons.add_argument("--port", type=int, default=8765)
+    p_cons.add_argument("--wg-ip", default="")
+    p_cons.add_argument("--plateforme", default="")
+
+    p_ass = sub.add_parser("assistant", help="Ouvre l'assistant de l'évaluateur dans le navigateur.")
+    p_ass.add_argument("--port", type=int, default=8765)
+    p_ass.add_argument("--sans-navigateur", action="store_true")
 
     p_audit = sub.add_parser("audit")
     p_audit.add_argument("action", choices=["verify"])
@@ -53,6 +82,7 @@ def main(argv: list[str] | None = None) -> int:
     p_un = sub.add_parser("uninstall-agent")
     p_un.add_argument("--root", default="")
     p_un.add_argument("--appliquer", action="store_true")
+    p_un.add_argument("--plateforme", default="")
 
     sub.add_parser("inventory")
 
@@ -97,14 +127,24 @@ def main(argv: list[str] | None = None) -> int:
             blob = json.loads(Path(ns.reponses).read_text(encoding="utf-8"))
             reponses = blob.get("reponses") or {}
             params = blob.get("params") or {}
+        runner = SubprocessRunner()
+        # DEC-038 : les fichiers des recettes vont au vrai système, sauf bac à sable explicite.
+        fs = FakeFS(Path(ns.racine_fs)) if ns.racine_fs else RealFS()
+        elevateur = None
+        if not ns.sans_elevation and not ns.dry_run:
+            from p4i.elevation import ElevationLocale
+
+            elevateur = ElevationLocale(runner, plateforme=ns.plateforme)
         _plan, result = flow.appliquer(
             ns.plateforme,
-            SubprocessRunner(),
-            FakeFS(Path(ns.home) / "fs"),
+            runner,
+            fs,
             reponses,
             params,
             ns.approuver_plan,
             dry_run=ns.dry_run,
+            elevateur=elevateur,
+            exclus=set(ns.exclure),
         )
         print(result.statut, result.message)
         return 0 if result.statut in {"termine", "sec"} else 10
@@ -147,9 +187,46 @@ def main(argv: list[str] | None = None) -> int:
         from p4i.uninstall import desinstaller
 
         root = Path(ns.root) if ns.root else Path(ns.home) / "fs"
-        rapport = desinstaller(root, appliquer=ns.appliquer, conserver_rapport=Path(ns.home) / "rapports")
+        rapport = desinstaller(
+            root,
+            appliquer=ns.appliquer,
+            conserver_rapport=Path(ns.home) / "rapports",
+            plateforme=ns.plateforme or None,
+            home=Path(ns.home),
+        )
         print(json.dumps(rapport, ensure_ascii=False, indent=2))
         return 0
+    if ns.cmd == "logiciels":
+        from p4i.flow import logiciels
+
+        print(json.dumps(logiciels(_flow(ns), ns.plateforme), ensure_ascii=False, indent=2))
+        return 0
+    if ns.cmd == "uninstall":
+        from p4i.elevation import ElevationLocale
+        from p4i.flow import desinstaller_logiciel
+
+        runner = SubprocessRunner()
+        bilan = desinstaller_logiciel(
+            _flow(ns),
+            ns.logiciel,
+            ns.plateforme,
+            runner,
+            ns.confirmer,
+            elevateur=ElevationLocale(runner, plateforme=ns.plateforme),
+            appliquer=bool(ns.confirmer),
+        )
+        print(json.dumps(bilan, ensure_ascii=False, indent=2))
+        return 0 if bilan["statut"] in {"desinstalle", "apercu"} else 3
+    if ns.cmd == "console":
+        from p4i.console import servir
+
+        servir(ns.hote, ns.port, wg_ip=ns.wg_ip or None, home=ns.home, plateforme=ns.plateforme or None, afficher_code=True)
+        return 0
+    if ns.cmd == "assistant":
+        from p4i.assistant import lancer
+
+        home = Path(ns.home) if ns.home != "var" else None
+        return lancer(port=ns.port, home=home, ouvrir=not ns.sans_navigateur)
     return 2
 
 
