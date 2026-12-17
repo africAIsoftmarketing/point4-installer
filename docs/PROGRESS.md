@@ -169,9 +169,12 @@ Défauts trouvés en chemin et corrigés :
 | Exécutable gelé | `python packaging/smoke_test.py dist/p4i linux` | la console démarre, sert ses fichiers statiques, exige l'appairage |
 | Paquet .deb | `packaging/deb/build.sh` | contient `console_static/` et `point4-assistant.desktop` |
 
-### Non vérifié, CI à lancer
+### Vérifié en CI GitHub Actions (commit 1b45535, 2026-12-17)
 
-- Raccourcis du MSI (menu Démarrer, bureau), `Point4 Assistant.app` et `desktop-file-validate` : vérifiés par `build.yml` à son prochain passage.
+`ci` et `build` verts sur ubuntu-24.04, windows-latest et macos-latest (Apple Silicon) : tests, exécutable gelé avec démarrage de la console, paquets installés puis retirés, raccourcis du MSI présents puis supprimés, `Point4 Assistant.app` valide, `desktop-file-validate` vert.
+
+### Non vérifié
+
 - Invite UAC réelle sous Windows (`ShellExecuteEx runas`) et `osascript` sous macOS : jamais exécutés avec une personne devant l'écran. Le test `test_elevation_sudo_reelle_si_disponible` fait un vrai aller-retour `sudo -n` sur les exécuteurs Linux et macOS.
 - Désinstallation réelle des logiciels : `packaging/ci_desinstaller.py` dans `install-recettes.yml`, à lancer à la main.
 
