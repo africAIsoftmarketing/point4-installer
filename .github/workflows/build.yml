@@ -144,6 +144,7 @@ jobs:
           $msi = "out\point4-installer-$version-x64.msi"
           wix build packaging\windows\p4i.wxs -arch x64 -d "Version=$version" -d "Source=$source" -o $msi
           if ($LASTEXITCODE -ne 0) { throw "wix build a échoué" }
+          Remove-Item out\*.wixpdb -ErrorAction SilentlyContinue  # symboles de débogage, inutiles au client
           # Garde-fou : un MSI sans fichiers se construit sans erreur.
           $taille = (Get-Item $msi).Length
           if ($taille -lt 5MB) { throw "MSI suspect ($taille octets) : aucun fichier n'a été intégré" }
