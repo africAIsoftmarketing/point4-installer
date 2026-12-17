@@ -103,3 +103,40 @@ class FakeFS:
 
     def exists(self, path: str) -> bool:
         return self.resolve(path).exists()
+
+
+class RealFS:
+    """Écritures réelles des étapes fs.write_template (DEC-038).
+
+    Seuls des chemins absolus sont acceptés : une recette ne doit jamais
+    dépendre du dossier courant.
+    """
+
+    def resolve(self, path: str) -> Path:
+        dest = Path(path)
+        if not dest.is_absolute() and not (dest.anchor and len(dest.parts) > 1):
+            raise PermissionError(f"chemin non absolu refusé : {path}")
+        return dest
+
+    def write_bytes(self, path: str, content: bytes) -> None:
+        dest = self.resolve(path)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(content)
+
+    def read_bytes(self, path: str) -> bytes:
+        return self.resolve(path).read_bytes()
+
+    def write(self, path: str, content: str) -> None:
+        dest = self.resolve(path)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(content, encoding="utf-8")
+        try:
+            dest.chmod(0o600)  # un modèle peut contenir un secret
+        except OSError:
+            pass
+
+    def read(self, path: str) -> str:
+        return self.resolve(path).read_text(encoding="utf-8")
+
+    def exists(self, path: str) -> bool:
+        return self.resolve(path).exists()
