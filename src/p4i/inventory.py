@@ -5,18 +5,30 @@ from __future__ import annotations
 import os
 import platform
 import shutil
+import socket
 from pathlib import Path
 
 
-def inventaire_local() -> dict:
+def ports_occupes(ports: list[int], hote: str = "127.0.0.1") -> list[int]:
+    """Ports où quelque chose écoute déjà. Une simple tentative de connexion."""
+    occupes = []
+    for port in sorted(set(int(p) for p in ports)):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.settimeout(0.3)
+            if s.connect_ex((hote, port)) == 0:
+                occupes.append(port)
+    return occupes
+
+
+def inventaire_local(ports: list[int] | None = None) -> dict:
     return {
         "os": platform.system().lower(),
         "version": platform.release(),
         "arch": platform.machine(),
         "python": platform.python_version(),
         "uid": os.getuid() if hasattr(os, "getuid") else None,
-        "disque_libre_octets": shutil.disk_usage("/").free,
-        "ports_occupes": [],
+        "disque_libre_octets": shutil.disk_usage(Path.home().anchor or "/").free,
+        "ports_occupes": ports_occupes(ports or []),
         "chiffrement": "non constaté par cet environnement",
         "note_cles": "La clé de récupération n'est jamais extraite ni journalisée.",
     }

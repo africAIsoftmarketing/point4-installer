@@ -67,6 +67,26 @@ class State:
         )
         self.db.commit()
 
+    def etapes(self, intervention: str) -> dict[str, tuple[str, str]]:
+        rows = self.db.execute(
+            "SELECT id, statut, detail FROM etape WHERE intervention=?", (intervention,)
+        ).fetchall()
+        return {r["id"]: (r["statut"], r["detail"] or "") for r in rows}
+
+    def oublier_recette(self, intervention: str, cle: str) -> None:
+        """Après désinstallation : une réinstallation repart de zéro."""
+        self.db.execute(
+            "DELETE FROM etape WHERE intervention=? AND (id LIKE ? OR id LIKE ?)",
+            (intervention, f"{cle}/%", f"desinstaller/{cle}/%"),
+        )
+        self.db.commit()
+
+    def reponses(self, intervention: str) -> dict[str, dict]:
+        rows = self.db.execute(
+            "SELECT question, valeur FROM reponse WHERE intervention=?", (intervention,)
+        ).fetchall()
+        return {r["question"]: json.loads(r["valeur"]) for r in rows}
+
     def statut_etape(self, intervention: str, etape: str) -> str | None:
         row = self.db.execute(
             "SELECT statut FROM etape WHERE intervention=? AND id=?",

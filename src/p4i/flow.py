@@ -101,8 +101,17 @@ class Flow:
         dry_run: bool = False,
         inventory: dict | None = None,
         dossier=None,
+        elevateur=None,
+        progression=None,
+        exclus: set[str] | None = None,
     ):
         plan = self.preparer_plan(plateforme, inventory, dossier=dossier)
+        if exclus:
+            # Approbation ligne par ligne : un logiciel écarté n'est ni installé ni questionné.
+            plan.etapes = [e for e in plan.etapes if e.recette not in exclus]
+            plan.questions = [q for q in plan.questions if q.get("recette") not in exclus]
+            for cle in sorted(exclus):
+                self.state.set_etape(self._lire_id(), f"exclu/{cle}", "ignoree", "écarté par l'opérateur")
         secrets = {} if dry_run else self.secrets_pour(plateforme, dossier=dossier)
         audit = self._audit()
         result = appliquer(
@@ -117,6 +126,8 @@ class Flow:
             reponses,
             approuver_plan,
             dry_run=dry_run,
+            elevateur=elevateur,
+            progression=progression,
         )
         return plan, result
 
@@ -136,9 +147,10 @@ class Flow:
         controles: list[str] = []
         from p4i.planner import outils_ordonnance
 
+        etapes = self.state.etapes(self.intervention)
         for cle in outils_ordonnance(self.ordonnance()):
             rec = recettes.get((cle, plateforme))
-            if not rec:
+            if not rec or _recette_installee(cle, rec, etapes) != "installe":
                 continue
             installe.append({"nom": rec["nom"], "version": rec["version"], "cle": cle})
             controles.extend(rec.get("controles_point4") or [])
@@ -169,3 +181,117 @@ class Flow:
         effacer(self.home / "secrets.age")
         effacer(self.home / "machine.agekey")
         self._audit().append("remise_confirmee", {"cle_privee": "effacee"})
+
+
+# --- Logiciels installés et désinstallation (DEC-041) -----------------------
+
+
+def _recette_installee(cle: str, rec: dict, etapes: dict[str, tuple[str, str]]) -> str:
+    ids = [f"{cle}/{e['id']}" for e in rec.get("etapes") or []]
+    if not ids:
+        return "absent"
+    statuts = [etapes.get(i, ("", ""))[0] for i in ids]
+    if all(s in {"fait", "ignoree"} for s in statuts) and any(s == "fait" for s in statuts):
+        return "installe"
+    if any(s == "fait" for s in statuts):
+        return "partiel"
+    return "absent"
+
+
+def logiciels(flow: "Flow", plateforme: str) -> list[dict]:
+    """Logiciels de l'ordonnance pour cette plateforme, avec leur état."""
+    from p4i.planner import outils_ordonnance
+
+    flow._lire_id()
+    recettes = lister()
+    etapes = flow.state.etapes(flow.intervention)
+    out = []
+    for cle in outils_ordonnance(flow.ordonnance()):
+        rec = recettes.get((cle, plateforme))
+        if not rec:
+            out.append({"cle": cle, "nom": cle, "version": "", "etat": "sans_recette"})
+            continue
+        out.append({"cle": cle, "nom": rec["nom"], "version": rec["version"], "etat": _recette_installee(cle, rec, etapes)})
+    return out
+
+
+def commandes_desinstallation(rec: dict, etapes_faites: set[str] | None = None) -> list[list[str]]:
+    """Commandes tirées de la recette, jamais improvisées.
+
+    1. `desinstallation.argv` s'il est renseigné ;
+    2. sinon les `retour_arriere` des étapes faites, dans l'ordre inverse.
+    """
+    argv = (rec.get("desinstallation") or {}).get("argv") or []
+    if argv:
+        return [list(argv)]
+    cmds = []
+    for e in reversed(rec.get("etapes") or []):
+        if etapes_faites is not None and e["id"] not in etapes_faites:
+            continue
+        ra = e.get("retour_arriere")
+        if isinstance(ra, dict) and ra.get("argv"):
+            cmds.append(list(ra["argv"]))
+    return cmds
+
+
+def desinstaller_logiciel(
+    flow: "Flow",
+    cle: str,
+    plateforme: str,
+    runner,
+    confirmation: str,
+    elevateur=None,
+    appliquer: bool = True,
+) -> dict:
+    """Désinstalle un logiciel du client. Exige le nom retapé (approbation renforcée)."""
+    from p4i.blacklist import check_command
+    from p4i.priv import PrivRequest, executer as priv_executer, jeton_attendu
+    from p4i.planner import outils_ordonnance
+
+    flow._lire_id()
+    recettes = lister()
+    rec = recettes.get((cle, plateforme))
+    if not rec:
+        return {"statut": "refus", "message": f"aucune recette « {cle} » pour {plateforme}"}
+    etapes = flow.state.etapes(flow.intervention)
+    faites = {i.split("/", 1)[1] for i, (st, _) in etapes.items() if i.startswith(f"{cle}/") and st == "fait"}
+    cmds = commandes_desinstallation(rec, faites)
+    bilan = {"cle": cle, "nom": rec["nom"], "commandes": [" ".join(c) for c in cmds]}
+
+    dependants = []
+    for autre in outils_ordonnance(flow.ordonnance()):
+        r2 = recettes.get((autre, plateforme))
+        if autre != cle and r2 and cle in ((r2.get("prerequis") or {}).get("recettes") or []):
+            if _recette_installee(autre, r2, etapes) != "absent":
+                dependants.append(r2["nom"])
+    if dependants:
+        return {**bilan, "statut": "refus", "message": f"{', '.join(dependants)} dépend de {rec['nom']} : désinstallez-le d'abord."}
+    if not appliquer:
+        return {**bilan, "statut": "apercu", "message": "rien n'a été exécuté"}
+    if confirmation.strip() not in {rec["nom"], cle}:
+        flow._audit().append("pause", {"desinstallation": cle, "raison": "nom non retapé"})
+        return {**bilan, "statut": "refus", "message": f"Pour confirmer, retapez exactement « {rec['nom']} »."}
+
+    audit = flow._audit()
+    audit.append("desinstallation_approuvee", {"logiciel": cle, "confirmation": "nom retapé"})
+    eleve = any(e.get("elevation") for e in rec.get("etapes") or [])
+    for n, argv in enumerate(cmds):
+        etape_id = f"desinstaller/{cle}/{n}"
+        verdict = check_command(argv)
+        if not verdict.ok:
+            audit.append("rejet", {"etape": etape_id, "raison": verdict.raison})
+            return {**bilan, "statut": "echec", "message": f"liste noire : {verdict.raison}"}
+        jeton = jeton_attendu(etape_id, argv, "p4i-approval")
+        req = PrivRequest(etape=etape_id, argv=argv, approbation=jeton)
+        if eleve and elevateur is not None:
+            res = elevateur.executer(req, 900)
+        elif eleve:
+            res = priv_executer(req, runner)
+        else:
+            res = runner.run(argv, timeout=900)
+        audit.append("commande", {"etape": etape_id, "commande": " ".join(argv), "code": res.code, "stderr": res.stderr[-1000:]})
+        if res.code != 0:
+            return {**bilan, "statut": "echec", "message": (res.stderr or f"code {res.code}")[-400:]}
+    flow.state.oublier_recette(flow.intervention, cle)
+    audit.append("desinstalle", {"logiciel": cle})
+    return {**bilan, "statut": "desinstalle", "message": f"{rec['nom']} est désinstallé."}

@@ -125,8 +125,10 @@ def construire(ordonnance: dict, plateforme: str, dossier_recettes=None, invento
                         "contexte": f"Le port {port} est déjà utilisé.",
                         "question": f"Comment exposer {rec['nom']} ?",
                         "options": [
-                            {"id": "a", "libelle": "Choisir un autre port", "risque": "faible", "recommande": True},
-                            {"id": "b", "libelle": "Annuler cette recette", "risque": "faible"},
+                            # DEC-044 : aucun mécanisme ne change le port d'une recette ;
+                            # on ne propose donc que ce qui est réellement appliqué.
+                            {"id": "a", "libelle": "Le port a été libéré (l'autre programme est arrêté) : continuer", "risque": "moyen"},
+                            {"id": "b", "libelle": "Ne pas installer ce logiciel", "risque": "faible", "recommande": True},
                         ],
                         "reponse_libre": True,
                         "bloquante": True,
