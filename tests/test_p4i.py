@@ -456,7 +456,7 @@ def test_desinstallation_conserve_le_rapport(tmp_path: Path):
     (rapports / "rapport.json").write_text("{}", encoding="utf-8")
     from p4i.uninstall import desinstaller
 
-    bilan = desinstaller(root, appliquer=True, conserver_rapport=rapports)
+    bilan = desinstaller(root, appliquer=True, conserver_rapport=rapports, plateforme="linux")
     assert not (root / "etc/wireguard/wg-p4i.conf").exists()
     assert not (root / "var/lib/p4i/audit.key").exists()
     assert (rapports / "rapport.json").exists()
