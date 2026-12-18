@@ -5,7 +5,7 @@ Ce guide est pour vous si vous faites le diagnostic chez le client et que vous n
 ## Avant de commencer
 
 - Le programme Point4 est installé sur l'ordinateur du client (l'opérateur Point4 l'a fait ou vous a remis l'installateur).
-- Vous avez le fichier de l'ordonnance (il se termine par `.json`).
+- Vous avez le fichier de l'ordonnance (il se termine par `.json`). Il se produit à la fin du questionnaire Express (version 4 ou plus) : section « Ordonnance pour l'assistant d'installation », indiquez les ordinateurs du client puis cliquez « Exporter l'ordonnance (JSON) ». Le questionnaire vous dit aussi quels logiciels l'assistant saura installer et lesquels restent à faire par l'opérateur Point4.
 - La personne responsable chez le client est disponible pour valider la liste des logiciels.
 
 ## Ouvrir l'assistant
